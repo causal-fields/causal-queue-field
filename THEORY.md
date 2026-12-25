@@ -10,8 +10,8 @@
 
 | 机制范围 | 证据等级 | 对应载体与边界 |
 |---|---|---|
-| 无主 $k=2$ 副本不可变落盘（$N=3, f=1$）、单实体 $(\text{entity\_id}, \text{seq})$ 执行与撤销双路径因果屏障、质量为 $1$ 的分片所有权 `+2` 迟滞流转、零预言机代际围栏接管 + 线性一致下游汇点（`Sink`）条件原子终态仲裁、代际下游 $C_{\max}$ 并发配额精确守恒与重铸、单调撤销墓碑与副本作用域安全整桶回收 | **有界形式化穷举验证**（官方 Java `SANY2` + `TLC2`，6 个正向穷举切片 + 5 个单布尔开关翻转负对照，限定 $N=3, k=2, f=1, \text{gen} \in \{0,1\}$） | [AXIOMS.md](AXIOMS.md)、[formal/CausalQueueField.tla](formal/CausalQueueField.tla)、[results/tlc_verification.txt](results/tlc_verification.txt) |
-| 全 4 消息、跨桶因果链、双可撤销任务、双并发配额（$C_{\max}=2$）与丢包/重复包/节点崩溃重启同时开启的联合行为检验 | **有界深度随机轨迹抽样**（官方 `TLC2 -simulate`，双故障目标节点共 `50,000` 条完整行为轨迹，校验 `7,314,873` 个状态） | [formal/CausalQueueField_CombinedSim.cfg](formal/CausalQueueField_CombinedSim.cfg)、[formal/CausalQueueField_CombinedSim_Node2.cfg](formal/CausalQueueField_CombinedSim_Node2.cfg)、[results/tlc_verification.txt](results/tlc_verification.txt) |
+| 无主 $k=2$ 副本不可变落盘（$N=3, f=1$）、单实体 $(\text{entity\_id}, \text{seq})$ 执行与撤销双路径因果屏障、质量为 $1$ 的分片所有权单跳 `+2` 迟滞流转、零预言机代际围栏接管 + 线性一致下游汇点（`Sink`）条件原子终态仲裁、代际下游 $C_{\max}$ 并发配额精确守恒与接收端轮次去重（`rx_permit_turn`）、单调撤销墓碑与副本作用域安全整桶回收 | **有界形式化穷举验证**（官方 Java `SANY2` + `TLC2`，7 个正向穷举切片 + 5 个单布尔开关翻转负对照，限定 $N=3, k=2, f=1, \text{gen} \in \{0,1\}$ 及指定故障候选集 `CrashableNodes`） | [AXIOMS.md](AXIOMS.md)、[formal/CausalQueueField.tla](formal/CausalQueueField.tla)、[results/tlc_verification.txt](results/tlc_verification.txt) |
+| 全 4 消息、跨桶因果链、双可撤销任务、双并发配额（$C_{\max}=2$）与丢包/重复包/节点崩溃重启同时开启的联合模型，以及跨阶段双桶配额轮次去重模型 | **有界深度随机轨迹抽样**（官方 `TLC2 -workers 4 -depth 100 -simulate num=6250`，三组配置共 `75,000` 条 `depth <= 100` 有界随机轨迹，不宣称每条抽样轨迹均抵达终态静默，共校验 `10,722,322` 个状态） | [formal/CausalQueueField_CombinedSim.cfg](formal/CausalQueueField_CombinedSim.cfg)、[formal/CausalQueueField_CombinedSim_Node2.cfg](formal/CausalQueueField_CombinedSim_Node2.cfg)、[formal/CausalQueueField_PermitTurnDedup_Sim.cfg](formal/CausalQueueField_PermitTurnDedup_Sim.cfg)、[results/tlc_verification.txt](results/tlc_verification.txt) |
 | 标量与多维向量资源配额守恒场（有向边单调通量连续性方程、零全局时钟回波阻尼、无锁反饥饿与环形死锁收敛）、本地真盘刷盘 WAL 与鉴权 UDP 传输原型、两阶段坏盘冻结核销 | **关联仓库独立形式化验证与原型实测**（与本仓库队列协议分属两个独立子系统，跨系统衔接需本地原子 Outbox 或共享 WAL） | 关联仓库 `causal-fields/conservation-field` |
 | 键控已消费请求集（`Keyed ConsumedSet`）封口标量化、分段统计半环多级归约、因果视界待定终局决胜函数 | **理论探讨与工程设计设想**（尚未编写 TLA+ 规约或工程代码，本文仅陈述其代数充要条件与退化边界） | 本文第二节基底 4、第四节第 2 小节 |
 
@@ -53,10 +53,11 @@ $$\text{活跃窗口保留身份与坐标（无锁单调传播与守恒流转）
 
 2. **下游汇点互斥终态仲裁（非并半格，依赖线性一致条件原子转移）**：
    单条任务在下游汇点（`Sink`）的生命周期状态空间为 $\{\text{Pending}, \text{Executed}, \text{Cancelled}\}$。其中 $\text{Pending} \prec \text{Executed}$ 且 $\text{Pending} \prec \text{Cancelled}$，但 **$\text{Executed}$ 与 $\text{Cancelled}$ 是互斥且不可比较的两个吸收终态，不存在最小上界 $\text{Executed} \sqcup \text{Cancelled}$**。
-   因此，当「桶到期执行（`StartExec`/`FinishExec`）」与「到期后并发撤销（`SuppressCancelled`/`IssueCancel`）」发生竞态，或在节点超时接管后出现旧代重派发时，**单靠无协调并半格无法在分区两侧各自独立裁决出唯一终态**。协议在架构上显式依赖一个**共享的线性一致下游仲裁汇点（Linearizable Downstream `Sink`）**，执行受代际围栏与在途互斥保护的条件原子状态转移（Conditional Atomic Transition / CAS）：
-   - 仅当请求携带的代际满足 $\text{gen} = \text{sink\_gen} \land \text{node} \neq \text{sink\_fenced}$ 时，汇点才受理状态变更；
-   - 仅当 $\text{sink\_state}[m] = \text{Pending}$ 时，原子跃迁至 $\text{Executed}$（产生 $1$ 次下游副作用）或跃迁至 $\text{Cancelled}$（要求当前无在途执行 $m \notin \text{sink\_active}$ 且前驱因果序号已结清）；
-   - 一旦进入 $\text{Executed}$ 或 $\text{Cancelled}$，该状态即成为吸收不动点（Absorbing Fixed Point），后续任何迟到重放均幂等返回且不再产生额外副作用（`sink_effect_count[m] <= 1`）。
+   因此，当「桶到期执行（`StartExec`/`FinishExec`）」与「到期后并发撤销（`SuppressCancelled`/`IssueCancel`）」发生竞态，或在节点超时接管后出现旧代重派发时，**单靠无协调并半格无法在分区两侧各自独立裁决出唯一终态**。协议在架构上显式依赖一个**共享的线性一致下游仲裁汇点（Linearizable Downstream `Sink`）**，按三类动作分别校验代际围栏、在途互斥与条件原子状态转移（Conditional Atomic Transition / CAS）：
+   - **执行准入（`StartExec`）**：校验调用方代际围栏（$\text{node\_gen}[i] = \text{sink\_gen} \land i \neq \text{sink\_fenced}$）与前驱因果屏障后，仅当 $\text{sink\_state}[m] = \text{Pending}$ 且不存在同消息在途执行（$\neg\exists \text{req} \in \text{sink\_active} : \text{req.msg} = m$）时，才将执行令牌准入 `sink_active` 并占用本地在途配额 `node_inflight`；若 $\text{sink\_state}[m] \neq \text{Pending}$（已处于吸收终态），汇点保持 `sink_active` 与 `node_inflight` 不变并返回已结算游标 `sink_seq[e]` 供节点本地结清；
+   - **执行完结（`FinishExec`）**：要求持有匹配的活跃执行令牌 $\text{req} \in \text{sink\_active}$ 且令牌代际围栏有效（$\text{req.gen} = \text{sink\_gen} \land \text{req.node} \neq \text{sink\_fenced}$），在 $\text{sink\_state}[m] = \text{Pending}$ 下原子跃迁至 $\text{Executed}$（产生 $1$ 次下游副作用并推进 `sink_seq[e]`），同时从 `sink_active` 移除该令牌；
+   - **撤销终态落定（`SuppressCancelled` / `IssueCancel`）**：仅当桶已成熟（$\text{MsgBucket}(m) \le \text{mature\_bucket}$）、代际围栏有效、$\text{sink\_state}[m] = \text{Pending}$、当前无在途执行（$\neg\exists \text{req} \in \text{sink\_active} : \text{req.msg} = m$）且前驱因果屏障已结清（$\text{sink\_seq}[e] \ge \text{MsgSeq}(m) - 1$）时，才原子跃迁至 $\text{Cancelled}$ 并推进 `sink_seq[e]`；
+   - **吸收不动点**：一旦进入 $\text{Executed}$ 或 $\text{Cancelled}$，该状态即成为吸收不动点（Absorbing Fixed Point），后续任何迟到重放均不会重新进入 `sink_active` 或产生额外副作用（`sink_effect_count[m] <= 1`）。
 
 ### 基底 2：带坐标的守恒律与时钟假设边界
 
@@ -67,7 +68,7 @@ $$\text{活跃窗口保留身份与坐标（无锁单调传播与守恒流转）
   网络在途报文对应非负在途通量 $\text{sent}_{i \to j} - \text{recv}_{j \leftarrow i} \ge 0$，丢包只会暂时冻结在途份额而不会凭空放大总额。
 - **质量为 1 的分片所有权守恒**（本仓库场 A，`StrictOwnershipConservationInv`）：在未围栏活跃纪元节点集合 $V_{\text{live}}$ 上，每条未决消息 $m$ 的本地持有质量与尚未被接收端合入的在途移交质量之和恒满足：
   $$\text{LiveOwnerMass}(m) + \text{LiveHandoffMass}(m) \le 1$$
-  且当 $m$ 处于 $\text{Pending}$ 态、$V_{\text{live}}$ 内节点均已收敛至当前 `sink_gen` 时，该质量之和精确等于 $1$。节点间仅在满足离散积压差门槛 $\text{ActiveOwnedCount}(i) \ge \text{obs\_owned}[i][j] + 2$ 时移交单个分片，消除差值为 $1$ 时的往返振荡。
+  且当 $m$ 处于 $\text{Pending}$ 态、$V_{\text{live}}$ 内节点均已收敛至当前 `sink_gen` 时，该质量之和精确等于 $1$。节点间仅在满足离散积压差门槛 $\text{ActiveOwnedCount}(i) \ge \text{obs\_owned}[i][j] + 2$ 时移交单个分片，消除差值为 $1$ 时的往返振荡（注：v0.1 形式化规约基于静态初始桶 $0$ 持有量估计 `InitialOwnedCount` 验证单跳移交 `handoff_ver` $\in \{0, 1\}$，未建模持续动态负载广播下的多跳重平衡）。
 - **代际作用域下游并发配额精确守恒**（本仓库场 B，`StrictPermitConservationInv`）：在当前有效代际节点集合 $V_{\text{valid}} = \{i \in V : \text{node\_gen}[i] = \text{sink\_gen} \land \neg\text{fenced\_self}[i] \land i \neq \text{sink\_fenced}\}$ 上，本地闲置配额、在途未收讫配额与下游正在执行的活跃请求数之和严格守恒：
   $$\text{IdleGenPermitSum} + \text{InFlightGenPermitSum} + |\text{sink\_active}| = C_{\max}$$
   从而在任意丢包、重传、节点崩溃与集中到期流量下严格保证 $|\text{sink\_active}| \le C_{\max}$。
@@ -89,11 +90,11 @@ $$\text{活跃窗口保留身份与坐标（无锁单调传播与守恒流转）
 
 1. **因果队列场的「桶水位 + 活跃实体游标」归约（本仓库已形式化验证）**：
    桶 $b$ 闭合后，桶内分片载荷、撤销墓碑与逐消息同步槽全部物理摘除：
-   - **桶历史维度**：压缩为单节点 $O(1)$ 单调整数 `gc_watermark[i] = b`，一切迟到重复报文（`HANDOFF`、`TOMB`、`SETTLE`）凡满足 $\text{MsgBucket}(m) \le \text{gc\_watermark}[\text{dst}]$ 均在入口直接丢弃并回执确认，严格阻止僵尸复活（`NoZombieResurrectionInv`）；
+   - **桶历史维度**：压缩为单节点 $O(1)$ 单调整数 `gc_watermark[i] = b`。对满足 $\text{MsgBucket}(m) \le \text{gc\_watermark}[\text{dst}]$ 的迟到重复报文，`HANDOFF` 与 `TOMB` 在入口保持桶内分片与墓碑集合不变并直接回复 `HANDOFF_ACK` / `TOMB_ACK`；迟到 `SETTLE` 同样绝不向已摘除桶重新写入 `durable_chunks`、`tombstones` 或 `settled_msgs`，但仍幂等清理匹配的 `pending_handoff[dst]`、按分量取 $\max$ 合并因果游标 `known_seq[dst][e]` 并回复 `SETTLE_ACK`，严格阻止僵尸复活（`NoZombieResurrectionInv`）；
    - **跨桶实体因果维度**：为使后续桶 $b' > b$ 中的同实体后继消息 $(e, s + 1)$ 在桶 $b$ 已被物理删除后仍能验证前驱已结清，节点必须保留按实体索引的因果游标 `known_seq[i][e]`，并在 `FENCE`、`FENCE_ACK` 与 `REJOIN_SYNC` 围栏控制报文中携带并按分量取 $\max$ 合并该游标向量（防止节点 $A$ 在回收桶 $0$ 后崩溃或接管时丢失跨桶前驱结算证据导致桶 $1$ 后继永久死锁）。该游标空间复杂度为 **$O(|E_{\text{active}}|)$**（正比于活跃实体数，而非无条件 $O(1)$；当实体集合无界增长时，工程上需配合实体空闲租约过期或纪元快照归档回收冷实体游标）。
 
-2. **加性测度与半环归约的不相交充要条件（未验证扩展探讨）**：
-   若目标摘要包含非幂等算术加法（如消费计数求和或统计矩累加），映射 $\pi(X \cup Y) = \pi(X) \oplus \pi(Y)$ 成立的**代数充要条件是被归约明细集合严格去重且区间两两不相交（$X \cap Y = \emptyset$）**：
+2. **加性测度与半环归约的零交集测度 / 不相交充要条件（未验证扩展探讨）**：
+   对一般非负可加测度 $\mu \ge 0$，精确可加性 $\mu(X \cup Y) = \mu(X) + \mu(Y)$ 成立的**充要条件是交集测度为零（$\mu(X \cap Y) = 0$）**；当每个离散元素均携带严格正权重（例如计入请求基数 $|X|$ 时每条元素权重为 $1 > 0$）时，$\mu(X \cap Y) = 0$ 退化为集合严格不相交（$X \cap Y = \emptyset$）。因此在目标摘要包含严格正权重计数或非幂等算术累加时，被归约明细集合必须在活跃窗口内先完成幂等去重并按不相交切面封口：
    - **键控已消费请求集（`Keyed ConsumedSet`）标量化的两项硬前提**（未编写 TLA+ 验证）：
      (a) *跨节点重试归属与显式释放凭据*：若客户端在超时未知结果时携带同一 `req_id` 先后重试了不同节点 $A$ 与 $B$，两节点可能各自在本地预留了 $1$ 单位配额；单纯集合并 $S_A \cup S_B$ 只能在事后同步时发现重复 `req_id`，**不能自动退回重复预留额度**——安全释放多余预留必须引入确定性胜出节点归属规则（如最低 `(timestamp, node_id)` 胜出）并签发绑定唯一凭据 ID 的一次性释放记录，严禁盲目做无幂等键的标量加回；
      (b) *全节点写入封口前提*：将窗口 $w$ 的请求 ID 集合压缩为不可逆标量消费计数 $c_i$ 前，必须确认**全集群所有持有配额的 $N$ 个节点（或经代际围栏闭合后的全体存活成员）均已封闭窗口 $w$ 且越过客户端最大重试周期**；若单个节点提前丢弃去重表而其他节点仍允许旧窗口重试路由流入，迟到重试将被误判为新请求。
@@ -108,7 +109,7 @@ $$\text{活跃窗口保留身份与坐标（无锁单调传播与守恒流转）
 |---|---|---|---|
 | **第 1 层：实体内因果偏序** | $(\text{entity\_id}, \text{seq})$、`known_seq`、`sink_seq` | 同一实体内状态演进的严格先后顺序；不同实体之间完全并发可交换 | `CausalOrderInv`：前驱 $(e, s-1)$ 未终态结算前，后继 $(e, s)$ 既不可启动执行，也不可提前落定为已撤销终态 |
 | **第 2 层：守恒量输运因果** | `handoff_ver`、`permit_sent_seq`、`permit_recv_seq` | 分片所有权与并发执行配额在节点间转移时的质量守恒与去重 | `StrictOwnershipConservationInv`、`StrictPermitConservationInv`、`DownstreamBoundInv` |
-| **第 3 层：通信回波与屏障因果** | `*_sync = 2`、`probe_sent`、`LocalPermitTurn` | 纯本地往返确认、非单调需求轮次定界与整桶回收前置传播闭合 | `NoZombieResurrectionInv`、`EventualSettlement`、`EventualBucketGC` |
+| **第 3 层：通信回波与屏障因果** | `*_sync = 2`、`probe_sent`、`LocalPermitTurn`、`rx_permit_turn` | 纯本地往返确认、非单调需求轮次定界与接收端轮次去重、整桶回收前置传播闭合 | `NoZombieResurrectionInv`、`EventualSettlement`、`EventualBucketGC` |
 | **第 4 层：代际围栏终态仲裁** | `sink_gen`、`sink_fenced`、条件原子转移 $\text{Pending} \to \{\text{Executed}, \text{Cancelled}\}$ | 到期执行与撤销并发撞线、以及崩溃超时接管重派发下的唯一终态裁决 | `MonotoneSinkLatticeInv`（含 `MonotoneSinkExactlyOnceInv`） |
 
 ### 关键细节：撤销意图记录与撤销终态结算的因果解耦
@@ -141,7 +142,7 @@ $$\text{活跃窗口保留身份与坐标（无锁单调传播与守恒流转）
 > **边界声明**：以下两项推演属于面向其他状态形态的代数结构探讨，**本仓库尚未编写对应的 TLA+ 规约或工程实现**，不作为已验证能力宣称。
 
 1. **封口不相交区间上的结合统计半环归约**：
-   对携带 $(\text{source\_id}, \text{bucket\_id}, \text{seq}, x)$ 的数值采样流，若在活跃桶 `L0` 内先按 $(\text{source\_id}, \text{seq})$ 完成集合幂等去重并闭合封口水位，使各已封口时间桶样本集两两不相交（$A \cap B = \emptyset$），则桶内明细可沿结合半环映射为定长统计元组 $\Sigma = (n, \sum x, \sum x^2, \min x, \max x, t_{\text{first}}, x_{\text{first}}, t_{\text{last}}, x_{\text{last}})$ 及可选的超阈值离群样本列表。在 $A \cap B = \emptyset$ 前提下满足 $\Sigma(A \cup B) = \Sigma(A) \oplus \Sigma(B)$，可用于多级时间窗口预聚合；反之，在未完成去重封口前（$A \cap B \neq \emptyset$），加性分量 $(n, \sum x, \sum x^2)$ 不具备幂等性，不可提前合并。
+   对携带 $(\text{source\_id}, \text{bucket\_id}, \text{seq}, x)$ 的数值采样流，若在活跃桶 `L0` 内先按 $(\text{source\_id}, \text{seq})$ 完成集合幂等去重并闭合封口水位，使各已封口时间桶样本集两两不相交（$A \cap B = \emptyset$），则桶内明细可沿结合半环映射为定长统计元组 $\Sigma = (n, \sum x, \sum x^2, \min x, \max x, t_{\text{first}}, x_{\text{first}}, t_{\text{last}}, x_{\text{last}})$ 及可选的超阈值离群样本列表。由于元组中包含严格正权重的样本计数分量 $n = |A|$（每条样本权重为 $1 > 0$；对单独的非负加性测度 $\mu \ge 0$ 则充要条件为 $\mu(A \cap B) = 0$），$\Sigma(A \cup B) = \Sigma(A) \oplus \Sigma(B)$ 逐分量精确成立当且仅当 $A \cap B = \emptyset$，可用于多级时间窗口预聚合；反之，在未完成去重封口前（$A \cap B \neq \emptyset$），计数分量 $n$（以及 $x \neq 0$ 时的 $\sum x, \sum x^2$）不具备幂等性，不可提前合并。
 2. **显式暴露待定态的窗口确定性决胜**：
    对于允许在窗口期内向调用方返回「意向已受理、待窗口闭合裁决（Pending Finality）」的竞争型状态机，可在窗口经存活法定集合封口后，对同一封口意向集应用纯函数确定性排序规则选出唯一胜出项。该模式遵循 CAP / FLP 约束——它通过显式放弃「网络分区期间立即向两侧承诺不可撤销终局」的能力，换取受理阶段的本地无锁写入。
 
@@ -166,7 +167,7 @@ $$\text{活跃窗口保留身份与坐标（无锁单调传播与守恒流转）
 
 上层状态机接入本协议时，仅需声明三项领域无关契约：
 
-1. **最小因果闭合键 `entity_id` 与单调序号 `seq`**：仅当两个操作存在严格先后依赖时才共享同一 `entity_id`；严禁将全局所有任务填入同一常量键，亦严禁把存在带外先后依赖的操作拆入不同 `entity_id`。
+1. **最小因果闭合键 `entity_id` 与前驱闭合的连续单调序号 `seq`**：仅当两个操作存在严格先后依赖时才共享同一 `entity_id`；严禁将全局所有任务填入同一常量键，亦严禁把存在带外先后依赖的操作拆入不同 `entity_id`。同一 `entity_id` 的序号须满足前驱闭合（形式化规约以 `ASSUME` 显式约束从初始游标 `0` 起按 `1, 2, ...` 连续递增、无跳号缺口，即 `seq > 1` 必存在同实体前驱 `seq - 1`；若工程上经历快照截断，则须先在下游 `Sink` 与各副本持久化初始化基线游标 `base_seq[e]` 后再准入 `base_seq[e] + 1`）。
 2. **源端生成且重试不变的操作标识 `msg_id / req_id`**：幂等键必须在请求源头生成，并在全链路超时重传中保持恒定。
 3. **线性一致下游汇点（`Sink`）的代际围栏与条件原子终态表**：下游执行端须校验接管代际围栏，并以条件原子更新（CAS）维护每条任务的互斥吸收终态。
 

@@ -1,36 +1,41 @@
 =========================================================================
 Causal Queue & Delay Field (v0.1) — Official Java SANY2 & TLC2 Verification Record
-Specification: formal/CausalQueueField.tla
+Specification: formal/CausalQueueField.tla (1,960 lines)
 =========================================================================
 Verification Discipline:
   - Zero-Oracle Protocol Model: nodes inspect only local state, inbound wire packets,
-    and linearizable Sink generation-fence responses.
+    and linearizable Sink generation-fence responses (fault/probe candidates scoped to CrashableNodes).
   - Zero External CONSTRAINT Pruning: all finiteness bounds reside inside Next guards.
-  - Pure Weak Fairness (WF_vars): zero SF_vars fairness patches; all 13 .cfg files
-    evaluate the exact same 10 safety invariants and 3 temporal liveness properties
-    against a single unmodified formal/CausalQueueField.tla.
+  - Pure Weak Fairness (WF_vars): zero SF_vars fairness patches; all 15 .cfg files
+    evaluate the exact same 10 safety invariants (with explicit toggle/predicate gates documented
+    in AXIOMS.md) and 3 temporal liveness properties against a single unmodified formal/CausalQueueField.tla.
+  - Bounded-Depth Random Simulation Honesty: items [14]..[16] run with -workers 4 -depth 100 -simulate num=6250
+    (25,000 bounded random traces of depth <= 100 per configuration; 75,000 traces and 10,722,322 states checked total).
 
-Summary of All 14 Official SANY2 / TLC2 Checks:
-  [01] formal/CausalQueueField.tla                        -> PASS (exit=0, 0 errors)
-  [02] formal/CausalQueueField_Healthy.cfg                -> PASS (exit=0) | generated=201,560 | distinct=65,804 | depth=52 | elapsed=27s
-  [03] formal/CausalQueueField_CrossBucketCancel.cfg      -> PASS (exit=0) | generated=179,228 | distinct=44,702 | depth=34 | elapsed=21s
-  [04] formal/CausalQueueField_DelayCancelGC.cfg          -> PASS (exit=0) | generated=174,817 | distinct=35,334 | depth=21 | elapsed=14s
-  [05] formal/CausalQueueField_FaultTakeover.cfg          -> PASS (exit=0) | generated=2,815,252 | distinct=636,360 | depth=45 | elapsed=08min 59s
-  [06] formal/CausalQueueField_DelayFaultTakeover.cfg     -> PASS (exit=0) | generated=3,903,636 | distinct=779,084 | depth=29 | elapsed=07min 45s
-  [07] formal/CausalQueueField_CrashRebootFence.cfg       -> PASS (exit=0) | generated=1,675,651 | distinct=352,884 | depth=28 | elapsed=02min 24s
-  [08] formal/CausalQueueField_Neg_NoGCWatermark.cfg      -> EXPECTED_FAIL (exit=12) | Invariant NoZombieResurrectionInv is violated. | generated=24,536 | distinct=7,535 | depth=10 | elapsed=11s
-  [09] formal/CausalQueueField_Neg_NoCausalBarrier.cfg    -> EXPECTED_FAIL (exit=12) | Invariant CausalOrderInv is violated. | generated=3 | distinct=3 | depth=2 | elapsed=00s
-  [10] formal/CausalQueueField_Neg_NoCancelBarrier.cfg    -> EXPECTED_FAIL (exit=12) | Invariant CausalOrderInv is violated. | generated=18 | distinct=15 | depth=3 | elapsed=00s
-  [11] formal/CausalQueueField_Neg_NoTakeover.cfg         -> EXPECTED_FAIL (exit=11) | Deadlock reached. | generated=156 | distinct=84 | depth=5 | elapsed=00s
-  [12] formal/CausalQueueField_Neg_NoPermitConservation.cfg -> EXPECTED_FAIL (exit=12) | Invariant DownstreamBoundInv is violated. | generated=8 | distinct=7 | depth=3 | elapsed=00s
-  [13] formal/CausalQueueField_CombinedSim.cfg            -> PASS (exit=0) | traces=25,000 | states_checked=3,536,668 | elapsed=14min 54s
-  [14] formal/CausalQueueField_CombinedSim_Node2.cfg      -> PASS (exit=0) | traces=25,000 | states_checked=3,778,205 | elapsed=10min 04s
+Summary of All 16 Official SANY2 / TLC2 Checks:
+  [01] formal/CausalQueueField.tla                           -> PASS (exit=0, 0 errors)
+  [02] formal/CausalQueueField_Healthy.cfg                   -> PASS (exit=0) | generated=344,218 | distinct=112,696 | depth=55 | elapsed=01min 41s
+  [03] formal/CausalQueueField_CrossBucketCancel.cfg         -> PASS (exit=0) | generated=175,500 | distinct=43,870 | depth=33 | elapsed=53s
+  [04] formal/CausalQueueField_DelayCancelGC.cfg             -> PASS (exit=0) | generated=173,065 | distinct=34,974 | depth=21 | elapsed=33s
+  [05] formal/CausalQueueField_FaultTakeover.cfg             -> PASS (exit=0) | generated=2,496,495 | distinct=566,208 | depth=44 | elapsed=14min 17s
+  [06] formal/CausalQueueField_DelayFaultTakeover.cfg        -> PASS (exit=0) | generated=3,720,871 | distinct=748,046 | depth=29 | elapsed=10min 43s
+  [07] formal/CausalQueueField_CrashRebootFence.cfg          -> PASS (exit=0) | generated=1,587,832 | distinct=336,946 | depth=28 | elapsed=03min 32s
+  [08] formal/CausalQueueField_PermitTurnDedup.cfg           -> PASS (exit=0) | generated=699,703 | distinct=143,057 | depth=28 | elapsed=01min 40s
+  [09] formal/CausalQueueField_Neg_NoGCWatermark.cfg         -> EXPECTED_FAIL (exit=12) | Invariant NoZombieResurrectionInv is violated. | generated=25,180 | distinct=7,729 | depth=10 | elapsed=12s
+  [10] formal/CausalQueueField_Neg_NoCausalBarrier.cfg       -> EXPECTED_FAIL (exit=12) | Invariant CausalOrderInv is violated. | generated=3 | distinct=3 | depth=2 | elapsed=00s
+  [11] formal/CausalQueueField_Neg_NoCancelBarrier.cfg       -> EXPECTED_FAIL (exit=12) | Invariant CausalOrderInv is violated. | generated=18 | distinct=15 | depth=3 | elapsed=00s
+  [12] formal/CausalQueueField_Neg_NoTakeover.cfg            -> EXPECTED_FAIL (exit=11) | Deadlock reached. | generated=156 | distinct=84 | depth=5 | elapsed=00s
+  [13] formal/CausalQueueField_Neg_NoPermitConservation.cfg  -> EXPECTED_FAIL (exit=12) | Invariant DownstreamBoundInv is violated. | generated=8 | distinct=7 | depth=3 | elapsed=00s
+  [14] formal/CausalQueueField_CombinedSim.cfg               -> PASS (exit=0) | traces=25,000 (depth<=100) | states_checked=3,527,412 | elapsed=22min 51s
+  [15] formal/CausalQueueField_CombinedSim_Node2.cfg         -> PASS (exit=0) | traces=25,000 (depth<=100) | states_checked=3,769,792 | elapsed=24min 32s
+  [16] formal/CausalQueueField_PermitTurnDedup_Sim.cfg       -> PASS (exit=0) | traces=25,000 (depth<=100) | states_checked=3,425,118 | elapsed=12min 42s
 
 =========================================================================
 1. Official Java SANY2 Static Syntax, Semantic & Lint Check
 Command : java -cp tla2tools.jar tla2sany.SANY formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
+
 ****** SANY2 Version 2.2 created 08 July 2020
 
 Parsing file formal/CausalQueueField.tla
@@ -47,11 +52,11 @@ Linting of module CausalQueueField
 
 =========================================================================
 2. Positive Exhaustive Slice 1: Zero-Fault Core Field, Causal Chain, +2 Hysteresis Handoff & Whole-Bucket GC
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -config formal/CausalQueueField_Healthy.cfg formal/CausalQueueField.tla
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 4 -config formal/CausalQueueField_Healthy.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 17 and seed -8417851507789166530 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39168] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 27 and seed 7138723592554676660 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 70908] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -71,33 +76,36 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 17:56:30)
+Starting... (2026-12-25 20:29:14)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 17:56:30.
-Checking 3 branches of temporal properties for the current state space with 20194 total distinct states at (2026-12-25 17:56:33)
-Finished checking temporal properties in 00s at 2026-12-25 17:56:33
-Progress(22) at 2026-12-25 17:56:33: 17,632 states generated (17,632 s/min), 7,167 distinct states found (7,167 ds/min), 1,298 states left on queue.
-Progress(52) at 2026-12-25 17:56:57: 201,560 states generated, 65,804 distinct states found, 0 states left on queue.
-Checking 3 branches of temporal properties for the complete state space with 197412 total distinct states at (2026-12-25 17:56:57)
-Finished checking temporal properties in 00s at 2026-12-25 17:56:57
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:29:14.
+Checking 3 branches of temporal properties for the current state space with 8975 total distinct states at (2026-12-25 20:29:17)
+Finished checking temporal properties in 00s at 2026-12-25 20:29:17
+Progress(17) at 2026-12-25 20:29:17: 7,950 states generated (7,950 s/min), 3,176 distinct states found (3,176 ds/min), 549 states left on queue.
+Checking 3 branches of temporal properties for the current state space with 224541 total distinct states at (2026-12-25 20:30:17)
+Finished checking temporal properties in 00s at 2026-12-25 20:30:17
+Progress(38) at 2026-12-25 20:30:17: 222,086 states generated (214,136 s/min), 77,722 distinct states found (74,546 ds/min), 5,901 states left on queue.
+Progress(55) at 2026-12-25 20:30:54: 344,218 states generated, 112,696 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 338088 total distinct states at (2026-12-25 20:30:54)
+Finished checking temporal properties in 00s at 2026-12-25 20:30:55
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 4.8E-10
-  based on the actual fingerprints:  val = 1.7E-10
-201560 states generated, 65804 distinct states found, 0 states left on queue.
-The depth of the complete state graph search is 52.
+  calculated (optimistic):  val = 1.4E-9
+  based on the actual fingerprints:  val = 4.8E-10
+344218 states generated, 112696 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 55.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 2).
-Finished in 27s at (2026-12-25 17:56:57)
+Finished in 01min 41s at (2026-12-25 20:30:55)
 
 =========================================================================
 3. Positive Exhaustive Slice 2: Cross-Bucket Causal Chain, Cancellable Successor, CMax=2 Permit Conservation & GC Cursor Retention
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -config formal/CausalQueueField_CrossBucketCancel.cfg formal/CausalQueueField.tla
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 4 -config formal/CausalQueueField_CrossBucketCancel.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 85 and seed -3780330891419827597 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39218] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 128 and seed -8867213288257943037 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 71326] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -117,33 +125,33 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 17:56:57)
+Starting... (2026-12-25 20:30:56)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 17:56:58.
-Checking 3 branches of temporal properties for the current state space with 11964 total distinct states at (2026-12-25 17:57:01)
-Finished checking temporal properties in 00s at 2026-12-25 17:57:01
-Progress(15) at 2026-12-25 17:57:01: 14,072 states generated (14,072 s/min), 4,813 distinct states found (4,813 ds/min), 1,510 states left on queue.
-Progress(34) at 2026-12-25 17:57:18: 179,228 states generated, 44,702 distinct states found, 0 states left on queue.
-Checking 3 branches of temporal properties for the complete state space with 134106 total distinct states at (2026-12-25 17:57:18)
-Finished checking temporal properties in 00s at 2026-12-25 17:57:19
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:30:56.
+Checking 3 branches of temporal properties for the current state space with 7664 total distinct states at (2026-12-25 20:30:59)
+Finished checking temporal properties in 00s at 2026-12-25 20:30:59
+Progress(14) at 2026-12-25 20:30:59: 8,713 states generated (8,713 s/min), 3,093 distinct states found (3,093 ds/min), 1,007 states left on queue.
+Progress(33) at 2026-12-25 20:31:48: 175,500 states generated, 43,870 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 131610 total distinct states at (2026-12-25 20:31:48)
+Finished checking temporal properties in 00s at 2026-12-25 20:31:48
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 3.3E-10
-  based on the actual fingerprints:  val = 2.5E-10
-179228 states generated, 44702 distinct states found, 0 states left on queue.
-The depth of the complete state graph search is 34.
+  calculated (optimistic):  val = 3.1E-10
+  based on the actual fingerprints:  val = 1.1E-9
+175500 states generated, 43870 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 33.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 3).
-Finished in 21s at (2026-12-25 17:57:19)
+Finished in 53s at (2026-12-25 20:31:48)
 
 =========================================================================
-4. Positive Exhaustive Slice 3: Delayed Bucket Maturity, Concurrent Cancel vs Execution Race, Packet Drop/Dup & Post-GC Filtering
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -config formal/CausalQueueField_DelayCancelGC.cfg formal/CausalQueueField.tla
+4. Positive Exhaustive Slice 3: Delayed Bucket Maturity, Cancel vs Execution Race, CMax=2 Permit Conservation & Post-GC Duplicate Filtering
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 4 -config formal/CausalQueueField_DelayCancelGC.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 114 and seed -2378374898379003037 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39256] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 46 and seed 3597408643582305821 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 71657] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -163,33 +171,33 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 17:57:19)
+Starting... (2026-12-25 20:31:49)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 17:57:19.
-Checking 3 branches of temporal properties for the current state space with 19956 total distinct states at (2026-12-25 17:57:22)
-Finished checking temporal properties in 00s at 2026-12-25 17:57:22
-Progress(11) at 2026-12-25 17:57:22: 29,334 states generated (29,334 s/min), 9,027 distinct states found (9,027 ds/min), 3,736 states left on queue.
-Progress(21) at 2026-12-25 17:57:33: 174,817 states generated, 35,334 distinct states found, 0 states left on queue.
-Checking 3 branches of temporal properties for the complete state space with 106002 total distinct states at (2026-12-25 17:57:33)
-Finished checking temporal properties in 00s at 2026-12-25 17:57:33
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:31:49.
+Checking 3 branches of temporal properties for the current state space with 9427 total distinct states at (2026-12-25 20:31:52)
+Finished checking temporal properties in 00s at 2026-12-25 20:31:52
+Progress(10) at 2026-12-25 20:31:52: 12,447 states generated (12,447 s/min), 4,524 distinct states found (4,524 ds/min), 2,350 states left on queue.
+Progress(21) at 2026-12-25 20:32:22: 173,065 states generated, 34,974 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 104922 total distinct states at (2026-12-25 20:32:22)
+Finished checking temporal properties in 00s at 2026-12-25 20:32:22
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 2.7E-10
-  based on the actual fingerprints:  val = 2.1E-10
-174817 states generated, 35334 distinct states found, 0 states left on queue.
+  calculated (optimistic):  val = 2.6E-10
+  based on the actual fingerprints:  val = 8.1E-11
+173065 states generated, 34974 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 21.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 7 and the 95th percentile is 4).
-Finished in 14s at (2026-12-25 17:57:33)
+Finished in 33s at (2026-12-25 20:32:23)
 
 =========================================================================
-5. Positive Exhaustive Slice 4: Cross-Bucket Crash & False-Fence Takeover, FENCE/REJOIN_SYNC Cursor Propagation & Replica-Scoped Rejoin
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 10 -config formal/CausalQueueField_FaultTakeover.cfg formal/CausalQueueField.tla
+5. Positive Exhaustive Slice 4: Cross-Bucket Fault Takeover, Generation Fencing, Cross-Bucket known_seq Propagation & Replica-Scoped Catch-Up
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 4 -config formal/CausalQueueField_FaultTakeover.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 97 and seed -1988433146176941312 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 44278] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 62 and seed -7556402051545424357 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 71775] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -209,39 +217,45 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:25:34)
+Starting... (2026-12-25 20:32:23)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:25:34.
-Progress(10) at 2026-12-25 18:25:37: 9,857 states generated (9,857 s/min), 3,425 distinct states found (3,425 ds/min), 1,455 states left on queue.
-Progress(19) at 2026-12-25 18:26:37: 363,089 states generated (353,232 s/min), 99,919 distinct states found (96,494 ds/min), 25,611 states left on queue.
-Progress(21) at 2026-12-25 18:27:37: 725,524 states generated (362,435 s/min), 190,858 distinct states found (90,939 ds/min), 40,426 states left on queue.
-Progress(23) at 2026-12-25 18:28:37: 1,071,805 states generated (346,281 s/min), 274,549 distinct states found (83,691 ds/min), 49,151 states left on queue.
-Progress(24) at 2026-12-25 18:29:37: 1,419,860 states generated (348,055 s/min), 350,251 distinct states found (75,702 ds/min), 49,444 states left on queue.
-Progress(26) at 2026-12-25 18:30:37: 1,738,051 states generated (318,191 s/min), 420,905 distinct states found (70,654 ds/min), 44,694 states left on queue.
-Progress(28) at 2026-12-25 18:31:37: 2,030,145 states generated (292,094 s/min), 479,633 distinct states found (58,728 ds/min), 36,519 states left on queue.
-Progress(30) at 2026-12-25 18:32:37: 2,330,331 states generated (300,186 s/min), 539,263 distinct states found (59,630 ds/min), 24,349 states left on queue.
-Progress(33) at 2026-12-25 18:33:37: 2,604,374 states generated (274,043 s/min), 592,365 distinct states found (53,102 ds/min), 12,113 states left on queue.
-Progress(45) at 2026-12-25 18:34:26: 2,815,252 states generated, 636,360 distinct states found, 0 states left on queue.
-Checking 3 branches of temporal properties for the complete state space with 1909080 total distinct states at (2026-12-25 18:34:26)
-Finished checking temporal properties in 07s at 2026-12-25 18:34:33
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:32:23.
+Progress(11) at 2026-12-25 20:32:26: 8,811 states generated (8,811 s/min), 3,103 distinct states found (3,103 ds/min), 1,344 states left on queue.
+Progress(17) at 2026-12-25 20:33:26: 203,166 states generated (194,355 s/min), 58,616 distinct states found (55,513 ds/min), 17,064 states left on queue.
+Progress(20) at 2026-12-25 20:34:26: 408,630 states generated (205,464 s/min), 112,392 distinct states found (53,776 ds/min), 26,926 states left on queue.
+Progress(21) at 2026-12-25 20:35:26: 613,809 states generated (205,179 s/min), 165,884 distinct states found (53,492 ds/min), 36,601 states left on queue.
+Progress(22) at 2026-12-25 20:36:26: 819,321 states generated (205,512 s/min), 215,071 distinct states found (49,187 ds/min), 41,661 states left on queue.
+Progress(23) at 2026-12-25 20:37:26: 1,008,882 states generated (189,561 s/min), 260,235 distinct states found (45,164 ds/min), 45,149 states left on queue.
+Progress(24) at 2026-12-25 20:38:26: 1,188,717 states generated (179,835 s/min), 302,126 distinct states found (41,891 ds/min), 46,753 states left on queue.
+Progress(25) at 2026-12-25 20:39:26: 1,366,634 states generated (177,917 s/min), 341,499 distinct states found (39,373 ds/min), 46,140 states left on queue.
+Progress(26) at 2026-12-25 20:40:26: 1,522,409 states generated (155,775 s/min), 374,216 distinct states found (32,717 ds/min), 43,562 states left on queue.
+Progress(27) at 2026-12-25 20:41:26: 1,688,660 states generated (166,251 s/min), 409,746 distinct states found (35,530 ds/min), 39,789 states left on queue.
+Progress(28) at 2026-12-25 20:42:26: 1,839,398 states generated (150,738 s/min), 440,778 distinct states found (31,032 ds/min), 34,823 states left on queue.
+Progress(29) at 2026-12-25 20:43:26: 2,001,652 states generated (162,254 s/min), 472,276 distinct states found (31,498 ds/min), 28,333 states left on queue.
+Progress(30) at 2026-12-25 20:44:26: 2,154,309 states generated (152,657 s/min), 501,749 distinct states found (29,473 ds/min), 21,396 states left on queue.
+Progress(32) at 2026-12-25 20:45:26: 2,308,868 states generated (154,559 s/min), 530,537 distinct states found (28,788 ds/min), 12,994 states left on queue.
+Progress(38) at 2026-12-25 20:46:26: 2,487,826 states generated (178,958 s/min), 564,780 distinct states found (34,243 ds/min), 1,623 states left on queue.
+Progress(44) at 2026-12-25 20:46:34: 2,496,495 states generated, 566,208 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 1698624 total distinct states at (2026-12-25 20:46:34)
+Finished checking temporal properties in 05s at 2026-12-25 20:46:40
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 7.5E-8
-  based on the actual fingerprints:  val = 2.4E-8
-2815252 states generated, 636360 distinct states found, 0 states left on queue.
-The depth of the complete state graph search is 45.
+  calculated (optimistic):  val = 5.9E-8
+  based on the actual fingerprints:  val = 4.1E-9
+2496495 states generated, 566208 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 44.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 7 and the 95th percentile is 3).
-Finished in 08min 59s at (2026-12-25 18:34:33)
+Finished in 14min 17s at (2026-12-25 20:46:40)
 
 =========================================================================
-6. Positive Exhaustive Slice 5: Delayed Cancellable Replica Crash & False-Fence Takeover, Sink Generation Fence & Permit Reclamation
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 10 -config formal/CausalQueueField_DelayFaultTakeover.cfg formal/CausalQueueField.tla
+6. Positive Exhaustive Slice 5: Delayed Cancellable Task Owner/Permit-Holder Crash or False-Positive Fence, Sink Fence & Permit Re-Minting
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 4 -config formal/CausalQueueField_DelayFaultTakeover.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 55 and seed -8441905048196949906 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 46009] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 55 and seed -5188638389815437574 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 75495] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -261,38 +275,41 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:34:33)
+Starting... (2026-12-25 20:46:40)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:34:33.
-Progress(10) at 2026-12-25 18:34:36: 27,669 states generated (27,669 s/min), 10,721 distinct states found (10,721 ds/min), 5,755 states left on queue.
-Progress(16) at 2026-12-25 18:35:36: 714,892 states generated (687,223 s/min), 195,508 distinct states found (184,787 ds/min), 64,945 states left on queue.
-Progress(17) at 2026-12-25 18:36:36: 1,325,616 states generated (610,724 s/min), 335,947 distinct states found (140,439 ds/min), 92,097 states left on queue.
-Progress(18) at 2026-12-25 18:37:36: 1,860,806 states generated (535,190 s/min), 446,327 distinct states found (110,380 ds/min), 100,862 states left on queue.
-Progress(19) at 2026-12-25 18:38:36: 2,356,871 states generated (496,065 s/min), 540,901 distinct states found (94,574 ds/min), 97,355 states left on queue.
-Progress(20) at 2026-12-25 18:39:37: 2,798,689 states generated (441,818 s/min), 619,047 distinct states found (78,146 ds/min), 85,227 states left on queue.
-Progress(21) at 2026-12-25 18:40:37: 3,250,471 states generated (451,782 s/min), 691,126 distinct states found (72,079 ds/min), 62,093 states left on queue.
-Progress(24) at 2026-12-25 18:41:37: 3,757,184 states generated (506,713 s/min), 763,203 distinct states found (72,077 ds/min), 20,335 states left on queue.
-Progress(29) at 2026-12-25 18:42:06: 3,903,636 states generated, 779,084 distinct states found, 0 states left on queue.
-Checking 3 branches of temporal properties for the complete state space with 2337252 total distinct states at (2026-12-25 18:42:06)
-Finished checking temporal properties in 12s at 2026-12-25 18:42:18
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:46:40.
+Progress(9) at 2026-12-25 20:46:43: 19,731 states generated (19,731 s/min), 7,616 distinct states found (7,616 ds/min), 4,230 states left on queue.
+Progress(14) at 2026-12-25 20:47:43: 459,660 states generated (439,929 s/min), 131,078 distinct states found (123,462 ds/min), 48,097 states left on queue.
+Progress(16) at 2026-12-25 20:48:43: 910,462 states generated (450,802 s/min), 243,285 distinct states found (112,207 ds/min), 75,899 states left on queue.
+Progress(17) at 2026-12-25 20:49:43: 1,323,353 states generated (412,891 s/min), 336,615 distinct states found (93,330 ds/min), 91,578 states left on queue.
+Progress(18) at 2026-12-25 20:50:43: 1,710,799 states generated (387,446 s/min), 416,917 distinct states found (80,302 ds/min), 98,580 states left on queue.
+Progress(18) at 2026-12-25 20:51:43: 2,044,264 states generated (333,465 s/min), 480,618 distinct states found (63,701 ds/min), 97,852 states left on queue.
+Progress(19) at 2026-12-25 20:52:43: 2,412,263 states generated (367,999 s/min), 549,580 distinct states found (68,962 ds/min), 91,615 states left on queue.
+Progress(20) at 2026-12-25 20:53:43: 2,796,464 states generated (384,201 s/min), 616,517 distinct states found (66,937 ds/min), 78,171 states left on queue.
+Progress(21) at 2026-12-25 20:54:43: 3,056,295 states generated (259,831 s/min), 657,330 distinct states found (40,813 ds/min), 63,345 states left on queue.
+Progress(22) at 2026-12-25 20:55:43: 3,369,984 states generated (313,689 s/min), 704,547 distinct states found (47,217 ds/min), 40,774 states left on queue.
+Progress(24) at 2026-12-25 20:56:43: 3,645,854 states generated (275,870 s/min), 740,570 distinct states found (36,023 ds/min), 12,064 states left on queue.
+Progress(29) at 2026-12-25 20:57:11: 3,720,871 states generated, 748,046 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 2244138 total distinct states at (2026-12-25 20:57:11)
+Finished checking temporal properties in 12s at 2026-12-25 20:57:23
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 1.3E-7
-  based on the actual fingerprints:  val = 2.5E-7
-3903636 states generated, 779084 distinct states found, 0 states left on queue.
+  calculated (optimistic):  val = 1.2E-7
+  based on the actual fingerprints:  val = 8.8E-8
+3720871 states generated, 748046 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 29.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 10 and the 95th percentile is 3).
-Finished in 07min 45s at (2026-12-25 18:42:18)
+Finished in 10min 43s at (2026-12-25 20:57:23)
 
 =========================================================================
-7. Positive Exhaustive Slice 6: Cancellable Replica Crash-Reboot Recovery, SinkHeal & Full-Path Sink Generation Fencing
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 10 -config formal/CausalQueueField_CrashRebootFence.cfg formal/CausalQueueField.tla
+7. Positive Exhaustive Slice 6: Crash-Reboot Recovery (CrashNode -> RebootNode -> AbortOrphanedExec -> SinkHeal) & Execution/Cancel Sink Fencing
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 4 -config formal/CausalQueueField_CrashRebootFence.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 102 and seed -6565127878055091158 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39333] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 59 and seed -4135977521145851465 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 78512] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -312,35 +329,81 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 17:57:34)
+Starting... (2026-12-25 20:57:24)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 17:57:34.
-Progress(10) at 2026-12-25 17:57:37: 16,548 states generated (16,548 s/min), 7,097 distinct states found (7,097 ds/min), 3,734 states left on queue.
-Progress(17) at 2026-12-25 17:58:37: 754,439 states generated (737,891 s/min), 198,599 distinct states found (191,502 ds/min), 43,925 states left on queue.
-Progress(22) at 2026-12-25 17:59:37: 1,478,228 states generated (723,789 s/min), 328,431 distinct states found (129,832 ds/min), 18,508 states left on queue.
-Progress(28) at 2026-12-25 17:59:53: 1,675,651 states generated, 352,884 distinct states found, 0 states left on queue.
-Checking 3 branches of temporal properties for the complete state space with 1058652 total distinct states at (2026-12-25 17:59:53)
-Finished checking temporal properties in 04s at 2026-12-25 17:59:58
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:57:24.
+Progress(10) at 2026-12-25 20:57:27: 19,235 states generated (19,235 s/min), 8,133 distinct states found (8,133 ds/min), 4,121 states left on queue.
+Progress(16) at 2026-12-25 20:58:27: 447,380 states generated (428,145 s/min), 127,273 distinct states found (119,140 ds/min), 37,306 states left on queue.
+Progress(18) at 2026-12-25 20:59:27: 893,336 states generated (445,956 s/min), 225,989 distinct states found (98,716 ds/min), 42,111 states left on queue.
+Progress(21) at 2026-12-25 21:00:27: 1,362,325 states generated (468,989 s/min), 308,231 distinct states found (82,242 ds/min), 21,825 states left on queue.
+Progress(28) at 2026-12-25 21:00:54: 1,587,832 states generated, 336,946 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 1010838 total distinct states at (2026-12-25 21:00:54)
+Finished checking temporal properties in 02s at 2026-12-25 21:00:56
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 2.5E-8
-  based on the actual fingerprints:  val = 1.8E-8
-1675651 states generated, 352884 distinct states found, 0 states left on queue.
+  calculated (optimistic):  val = 2.3E-8
+  based on the actual fingerprints:  val = 2.0E-8
+1587832 states generated, 336946 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 28.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 8 and the 95th percentile is 3).
-Finished in 02min 24s at (2026-12-25 17:59:58)
+Finished in 03min 32s at (2026-12-25 21:00:56)
 
 =========================================================================
-8. Single-Switch Negative Control 1: EnableSafeGC = FALSE (Expected Violation: NoZombieResurrectionInv)
+8. Positive Exhaustive Slice 7: Receiver-Side Permit Demand-Turn Watermark Deduplication (Duplicate NEED_PERMIT & Late PROBE under CMax=2)
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 4 -config formal/CausalQueueField_PermitTurnDedup.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 27 and seed -6477010357279590120 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 79512] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 21:00:57)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:00:57.
+Progress(12) at 2026-12-25 21:01:00: 18,073 states generated (18,073 s/min), 6,108 distinct states found (6,108 ds/min), 2,962 states left on queue.
+Progress(19) at 2026-12-25 21:02:00: 434,232 states generated (416,159 s/min), 99,060 distinct states found (92,952 ds/min), 16,237 states left on queue.
+Progress(28) at 2026-12-25 21:02:36: 699,703 states generated, 143,057 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 429171 total distinct states at (2026-12-25 21:02:36)
+Finished checking temporal properties in 01s at 2026-12-25 21:02:37
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 4.3E-9
+  based on the actual fingerprints:  val = 9.4E-10
+699703 states generated, 143057 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 28.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 3).
+Finished in 01min 40s at (2026-12-25 21:02:37)
+
+=========================================================================
+9. Single-Switch Negative Control 1: EnableSafeGC = FALSE (Expected Violation: NoZombieResurrectionInv)
 Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoGCWatermark.cfg formal/CausalQueueField.tla
 ExitCode: 12 (expected 12)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
 Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
 (Use the -nowarning option to disable this warning.)
-Running breadth-first search Model-Checking with fp 128 and seed -1928241306910326993 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39766] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 24 and seed 7984560530036425262 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 79985] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -360,13 +423,13 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 17:59:58)
+Starting... (2026-12-25 21:02:37)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 17:59:58.
-Checking 3 branches of temporal properties for the current state space with 4996 total distinct states at (2026-12-25 18:00:01)
-Finished checking temporal properties in 00s at 2026-12-25 18:00:02
-Progress(8) at 2026-12-25 18:00:02: 6,229 states generated (6,229 s/min), 2,396 distinct states found (2,396 ds/min), 1,327 states left on queue.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:02:37.
+Checking 3 branches of temporal properties for the current state space with 4998 total distinct states at (2026-12-25 21:02:40)
+Finished checking temporal properties in 00s at 2026-12-25 21:02:40
+Progress(8) at 2026-12-25 21:02:40: 6,173 states generated (6,173 s/min), 2,412 distinct states found (2,412 ds/min), 1,352 states left on queue.
 Error: Invariant NoZombieResurrectionInv is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -392,6 +455,7 @@ State 1: <Initial predicate>
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
@@ -421,7 +485,7 @@ State 1: <Initial predicate>
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module CausalQueueField>
+State 2: <WholeBucketGC(3,0) line 884, col 5 to line 910, col 9 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -444,6 +508,7 @@ State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module Causal
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
@@ -473,7 +538,7 @@ State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module Causal
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module CausalQueueField>
+State 3: <AdvanceBucketClock line 745, col 5 to line 748, col 97 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -496,6 +561,7 @@ State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module Causa
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
@@ -525,7 +591,7 @@ State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module Causa
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 4: <IssueCancel(4,2) line 635, col 5 to line 678, col 9 of module CausalQueueField>
+State 4: <IssueCancel(4,2) line 675, col 5 to line 718, col 9 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -548,6 +614,7 @@ State 4: <IssueCancel(4,2) line 635, col 5 to line 678, col 9 of module CausalQu
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
@@ -577,7 +644,7 @@ State 4: <IssueCancel(4,2) line 635, col 5 to line 678, col 9 of module CausalQu
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 5: <SuppressCancelled(2,4) line 713, col 5 to line 810, col 17 of module CausalQueueField>
+State 5: <SuppressCancelled(2,4) line 753, col 5 to line 852, col 17 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -600,6 +667,7 @@ State 5: <SuppressCancelled(2,4) line 713, col 5 to line 810, col 17 of module C
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 0)>>,
@@ -629,7 +697,7 @@ State 5: <SuppressCancelled(2,4) line 713, col 5 to line 810, col 17 of module C
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 6: <SendTombstone(2,3,4) line 682, col 5 to line 701, col 9 of module CausalQueueField>
+State 6: <SendTombstone(2,3,4) line 722, col 5 to line 741, col 9 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -652,6 +720,7 @@ State 6: <SendTombstone(2,3,4) line 682, col 5 to line 701, col 9 of module Caus
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 0)>>,
@@ -681,7 +750,7 @@ State 6: <SendTombstone(2,3,4) line 682, col 5 to line 701, col 9 of module Caus
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 7: <SendSettle(2,3,4) line 814, col 5 to line 833, col 9 of module CausalQueueField>
+State 7: <SendSettle(2,3,4) line 856, col 5 to line 875, col 9 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -705,6 +774,7 @@ State 7: <SendSettle(2,3,4) line 814, col 5 to line 833, col 9 of module CausalQ
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
@@ -734,7 +804,7 @@ State 7: <SendSettle(2,3,4) line 814, col 5 to line 833, col 9 of module CausalQ
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 8: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module CausalQueueField>
+State 8: <DeliverReqStep line 1662, col 5 to line 1664, col 29 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -758,6 +828,7 @@ State 8: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module CausalQ
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
@@ -787,7 +858,7 @@ State 8: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module CausalQ
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 9: <WholeBucketGC(3,1) line 842, col 5 to line 868, col 9 of module CausalQueueField>
+State 9: <WholeBucketGC(3,1) line 884, col 5 to line 910, col 9 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -811,6 +882,7 @@ State 9: <WholeBucketGC(3,1) line 842, col 5 to line 868, col 9 of module Causal
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
@@ -840,7 +912,7 @@ State 9: <WholeBucketGC(3,1) line 842, col 5 to line 868, col 9 of module Causal
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 10: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module CausalQueueField>
+State 10: <DeliverReqStep line 1662, col 5 to line 1664, col 29 of module CausalQueueField>
 /\ local_permit = <<0, 2, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -864,6 +936,7 @@ State 10: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module Causal
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
    <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
@@ -893,20 +966,20 @@ State 10: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module Causal
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-24536 states generated, 7535 distinct states found, 3239 states left on queue.
+25180 states generated, 7729 distinct states found, 3326 states left on queue.
 The depth of the complete state graph search is 10.
-Finished in 11s at (2026-12-25 18:00:10)
-Trace exploration spec path: formal/CausalQueueField_TTrace_1798192798.tla
+Finished in 12s at (2026-12-25 21:02:49)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798203757.tla
 
 =========================================================================
-9. Single-Switch Negative Control 2: EnableCausalBarrier = FALSE (Expected Violation: CausalOrderInv)
+10. Single-Switch Negative Control 2: EnableCausalBarrier = FALSE (Expected Violation: CausalOrderInv)
 Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoCausalBarrier.cfg formal/CausalQueueField.tla
 ExitCode: 12 (expected 12)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
 Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
 (Use the -nowarning option to disable this warning.)
-Running breadth-first search Model-Checking with fp 69 and seed -7391094175809074687 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39805] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 50 and seed -6751688409644592433 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 80099] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -926,10 +999,10 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:00:10)
+Starting... (2026-12-25 21:02:50)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:10.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:02:50.
 Error: Invariant CausalOrderInv is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -955,6 +1028,7 @@ State 1: <Initial predicate>
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
    <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
@@ -984,7 +1058,7 @@ State 1: <Initial predicate>
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 2: <StartExec(2,2) line 493, col 5 to line 572, col 17 of module CausalQueueField>
+State 2: <StartExec(2,2) line 507, col 5 to line 612, col 22 of module CausalQueueField>
 /\ local_permit = <<0, 1, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1007,6 +1081,7 @@ State 2: <StartExec(2,2) line 493, col 5 to line 572, col 17 of module CausalQue
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
    <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
@@ -1038,18 +1113,18 @@ State 2: <StartExec(2,2) line 493, col 5 to line 572, col 17 of module CausalQue
 
 3 states generated, 3 distinct states found, 1 states left on queue.
 The depth of the complete state graph search is 2.
-Finished in 00s at (2026-12-25 18:00:10)
-Trace exploration spec path: formal/CausalQueueField_TTrace_1798192810.tla
+Finished in 00s at (2026-12-25 21:02:50)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798203769.tla
 
 =========================================================================
-10. Single-Switch Negative Control 3: EnableCancelBarrier = FALSE (Expected Violation: CausalOrderInv)
+11. Single-Switch Negative Control 3: EnableCancelBarrier = FALSE (Expected Violation: CausalOrderInv)
 Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoCancelBarrier.cfg formal/CausalQueueField.tla
 ExitCode: 12 (expected 12)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
 Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
 (Use the -nowarning option to disable this warning.)
-Running breadth-first search Model-Checking with fp 30 and seed -8986638877847092944 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39807] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 86 and seed 2704566094595449156 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 80110] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -1069,10 +1144,10 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:00:10)
+Starting... (2026-12-25 21:02:50)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:10.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:02:50.
 Error: Invariant CausalOrderInv is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -1098,6 +1173,7 @@ State 1: <Initial predicate>
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1127,7 +1203,7 @@ State 1: <Initial predicate>
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 2: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module CausalQueueField>
+State 2: <AdvanceBucketClock line 745, col 5 to line 748, col 97 of module CausalQueueField>
 /\ local_permit = <<2, 0, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1150,6 +1226,7 @@ State 2: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module Causa
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1179,7 +1256,7 @@ State 2: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module Causa
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 3: <IssueCancel(2,2) line 635, col 5 to line 678, col 9 of module CausalQueueField>
+State 3: <IssueCancel(2,2) line 675, col 5 to line 718, col 9 of module CausalQueueField>
 /\ local_permit = <<2, 0, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1202,6 +1279,7 @@ State 3: <IssueCancel(2,2) line 635, col 5 to line 678, col 9 of module CausalQu
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1233,18 +1311,18 @@ State 3: <IssueCancel(2,2) line 635, col 5 to line 678, col 9 of module CausalQu
 
 18 states generated, 15 distinct states found, 10 states left on queue.
 The depth of the complete state graph search is 3.
-Finished in 00s at (2026-12-25 18:00:10)
-Trace exploration spec path: formal/CausalQueueField_TTrace_1798192810.tla
+Finished in 00s at (2026-12-25 21:02:50)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798203770.tla
 
 =========================================================================
-11. Single-Switch Negative Control 4: EnableTakeover = FALSE (Expected Deadlock Under Permanent Crash)
+12. Single-Switch Negative Control 4: EnableTakeover = FALSE (Expected Failure: Deadlock Reached)
 Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoTakeover.cfg formal/CausalQueueField.tla
 ExitCode: 11 (expected 11)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
 Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
 (Use the -nowarning option to disable this warning.)
-Running breadth-first search Model-Checking with fp 56 and seed -2076588559896500414 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39809] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 13 and seed 6044932142846755771 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 80115] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -1264,10 +1342,10 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:00:11)
+Starting... (2026-12-25 21:02:51)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:11.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:02:51.
 Error: Deadlock reached.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -1293,6 +1371,7 @@ State 1: <Initial predicate>
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1322,7 +1401,7 @@ State 1: <Initial predicate>
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module CausalQueueField>
+State 2: <WholeBucketGC(3,0) line 884, col 5 to line 910, col 9 of module CausalQueueField>
 /\ local_permit = <<1, 0, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1345,6 +1424,7 @@ State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module Causal
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1374,7 +1454,7 @@ State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module Causal
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module CausalQueueField>
+State 3: <AdvanceBucketClock line 745, col 5 to line 748, col 97 of module CausalQueueField>
 /\ local_permit = <<1, 0, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1397,6 +1477,7 @@ State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module Causa
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1426,7 +1507,7 @@ State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module Causa
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 4: <CrashNode(1) line 1514, col 5 to line 1539, col 9 of module CausalQueueField>
+State 4: <CrashNode(1) line 1582, col 5 to line 1608, col 9 of module CausalQueueField>
 /\ local_permit = <<1, 0, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1449,6 +1530,7 @@ State 4: <CrashNode(1) line 1514, col 5 to line 1539, col 9 of module CausalQueu
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
    <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
@@ -1480,18 +1562,18 @@ State 4: <CrashNode(1) line 1514, col 5 to line 1539, col 9 of module CausalQueu
 
 156 states generated, 84 distinct states found, 43 states left on queue.
 The depth of the complete state graph search is 5.
-Finished in 00s at (2026-12-25 18:00:11)
-Trace exploration spec path: formal/CausalQueueField_TTrace_1798192811.tla
+Finished in 00s at (2026-12-25 21:02:51)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798203770.tla
 
 =========================================================================
-12. Single-Switch Negative Control 5: EnablePermitConservation = FALSE (Expected Violation: DownstreamBoundInv)
+13. Single-Switch Negative Control 5: EnablePermitConservation = FALSE (Expected Violation: DownstreamBoundInv)
 Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoPermitConservation.cfg formal/CausalQueueField.tla
 ExitCode: 12 (expected 12)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
 Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
 (Use the -nowarning option to disable this warning.)
-Running breadth-first search Model-Checking with fp 110 and seed -9210879118118544586 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39814] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 57 and seed -6344975165667282045 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 80125] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -1511,10 +1593,10 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:00:12)
+Starting... (2026-12-25 21:02:51)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:12.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:02:52.
 Error: Invariant DownstreamBoundInv is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -1540,6 +1622,7 @@ State 1: <Initial predicate>
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
    <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
@@ -1569,7 +1652,7 @@ State 1: <Initial predicate>
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 2: <StartExec(1,1) line 493, col 5 to line 572, col 17 of module CausalQueueField>
+State 2: <StartExec(1,1) line 507, col 5 to line 612, col 22 of module CausalQueueField>
 /\ local_permit = <<0, 1, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1592,6 +1675,7 @@ State 2: <StartExec(1,1) line 493, col 5 to line 572, col 17 of module CausalQue
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
    <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
@@ -1621,7 +1705,7 @@ State 2: <StartExec(1,1) line 493, col 5 to line 572, col 17 of module CausalQue
 /\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
 /\ sink_gen = 0
 
-State 3: <StartExec(1,3) line 493, col 5 to line 572, col 17 of module CausalQueueField>
+State 3: <StartExec(1,3) line 507, col 5 to line 612, col 22 of module CausalQueueField>
 /\ local_permit = <<0, 1, 0>>
 /\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
 /\ sink_fenced = 0
@@ -1644,6 +1728,7 @@ State 3: <StartExec(1,3) line 493, col 5 to line 572, col 17 of module CausalQue
 /\ reboots = 0
 /\ drops = 0
 /\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ rx_permit_turn = <<<<-1, -1, -1>>, <<-1, -1, -1>>, <<-1, -1, -1>>>>
 /\ node_gen = <<0, 0, 0>>
 /\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
    <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
@@ -1676,16 +1761,16 @@ State 3: <StartExec(1,3) line 493, col 5 to line 572, col 17 of module CausalQue
 
 8 states generated, 7 distinct states found, 3 states left on queue.
 The depth of the complete state graph search is 3.
-Finished in 00s at (2026-12-25 18:00:12)
-Trace exploration spec path: formal/CausalQueueField_TTrace_1798192811.tla
+Finished in 00s at (2026-12-25 21:02:52)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798203771.tla
 
 =========================================================================
-13. Unsliced Multi-Fault Random Trace Simulation A: Fault Target Node 1 (25,000 Complete Traces across FairSpec)
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -simulate num=2500 -config formal/CausalQueueField_CombinedSim.cfg formal/CausalQueueField.tla
+14. Bounded-Depth Multi-Fault Random Simulation A: Fault Target Node 1 (25,000 Traces, depth <= 100)
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 4 -depth 100 -simulate num=6250 -config formal/CausalQueueField_CombinedSim.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running Random Simulation with seed 4759786917117618521 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 41739] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
+Running Random Simulation with seed -2143187189801896720 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 80127] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -1705,36 +1790,44 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:10:39)
+Starting... (2026-12-25 21:02:52)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computed 1 initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:10:39.
-Progress: 263590 states checked, 1863 traces generated (trace length: mean=67, var(x)=971, sd=31)
-Progress: 532549 states checked, 3763 traces generated (trace length: mean=67, var(x)=962, sd=31)
-Progress: 795950 states checked, 5623 traces generated (trace length: mean=67, var(x)=959, sd=31)
-Progress: 1055975 states checked, 7463 traces generated (trace length: mean=67, var(x)=961, sd=31)
-Progress: 1311576 states checked, 9269 traces generated (trace length: mean=67, var(x)=958, sd=31)
-Progress: 1552352 states checked, 10971 traces generated (trace length: mean=67, var(x)=958, sd=31)
-Progress: 1798106 states checked, 12714 traces generated (trace length: mean=67, var(x)=957, sd=31)
-Progress: 2023089 states checked, 14303 traces generated (trace length: mean=67, var(x)=956, sd=31)
-Progress: 2253268 states checked, 15935 traces generated (trace length: mean=67, var(x)=955, sd=31)
-Progress: 2480775 states checked, 17536 traces generated (trace length: mean=67, var(x)=956, sd=31)
-Progress: 2706599 states checked, 19130 traces generated (trace length: mean=67, var(x)=957, sd=31)
-Progress: 2930207 states checked, 20712 traces generated (trace length: mean=67, var(x)=956, sd=31)
-Progress: 3135336 states checked, 22160 traces generated (trace length: mean=67, var(x)=955, sd=31)
-Progress: 3358435 states checked, 23740 traces generated (trace length: mean=67, var(x)=956, sd=31)
-Progress: 3536668 states checked, 25000 traces generated (trace length: mean=67, var(x)=956, sd=31)
-The number of states generated: 3536668
-Simulation using seed 4759786917117618521 and aril 0
-Finished in 14min 54s at (2026-12-25 18:25:33)
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:02:52.
+Progress: 168046 states checked, 1190 traces generated (trace length: mean=81, var(x)=328, sd=18)
+Progress: 335015 states checked, 2374 traces generated (trace length: mean=81, var(x)=321, sd=18)
+Progress: 502382 states checked, 3562 traces generated (trace length: mean=81, var(x)=317, sd=18)
+Progress: 670297 states checked, 4749 traces generated (trace length: mean=81, var(x)=316, sd=18)
+Progress: 836686 states checked, 5931 traces generated (trace length: mean=81, var(x)=314, sd=18)
+Progress: 1002934 states checked, 7105 traces generated (trace length: mean=81, var(x)=313, sd=18)
+Progress: 1163417 states checked, 8239 traces generated (trace length: mean=81, var(x)=314, sd=18)
+Progress: 1320670 states checked, 9355 traces generated (trace length: mean=81, var(x)=314, sd=18)
+Progress: 1472759 states checked, 10435 traces generated (trace length: mean=81, var(x)=313, sd=18)
+Progress: 1628308 states checked, 11538 traces generated (trace length: mean=81, var(x)=313, sd=18)
+Progress: 1777518 states checked, 12594 traces generated (trace length: mean=81, var(x)=313, sd=18)
+Progress: 1924806 states checked, 13637 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2078174 states checked, 14723 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2225062 states checked, 15762 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2379114 states checked, 16856 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2525066 states checked, 17891 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2676401 states checked, 18964 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2822403 states checked, 20002 traces generated (trace length: mean=81, var(x)=312, sd=18)
+Progress: 2965558 states checked, 21015 traces generated (trace length: mean=81, var(x)=311, sd=18)
+Progress: 3114942 states checked, 22076 traces generated (trace length: mean=81, var(x)=311, sd=18)
+Progress: 3259166 states checked, 23097 traces generated (trace length: mean=81, var(x)=311, sd=18)
+Progress: 3413076 states checked, 24193 traces generated (trace length: mean=81, var(x)=311, sd=18)
+Progress: 3527412 states checked, 25000 traces generated (trace length: mean=81, var(x)=311, sd=18)
+The number of states generated: 3527412
+Simulation using seed -2143187189801896720 and aril 0
+Finished in 22min 51s at (2026-12-25 21:25:43)
 
 =========================================================================
-14. Unsliced Multi-Fault Random Trace Simulation B: Fault Target Node 2 (25,000 Complete Traces across FairSpec)
-Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -simulate num=2500 -config formal/CausalQueueField_CombinedSim_Node2.cfg formal/CausalQueueField.tla
+15. Bounded-Depth Multi-Fault Random Simulation B: Fault Target Node 2 (25,000 Traces, depth <= 100)
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 4 -depth 100 -simulate num=6250 -config formal/CausalQueueField_CombinedSim_Node2.cfg formal/CausalQueueField.tla
 ExitCode: 0 (expected 0)
 =========================================================================
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running Random Simulation with seed -8507767299658963982 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39956] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
+Running Random Simulation with seed -199509436904814989 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 85995] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
 Parsing file formal/CausalQueueField.tla
 Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
@@ -1754,21 +1847,82 @@ Semantic processing of module CausalQueueField
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module CausalQueueField
-Starting... (2026-12-25 18:00:35)
+Starting... (2026-12-25 21:25:44)
 Implied-temporal checking--satisfiability problem has 3 branches.
 Computed 1 initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:35.
-Progress: 420547 states checked, 2780 traces generated (trace length: mean=66, var(x)=1086, sd=33)
-Progress: 842037 states checked, 5572 traces generated (trace length: mean=66, var(x)=1081, sd=33)
-Progress: 1264809 states checked, 8373 traces generated (trace length: mean=66, var(x)=1075, sd=33)
-Progress: 1663129 states checked, 11008 traces generated (trace length: mean=66, var(x)=1073, sd=33)
-Progress: 2029323 states checked, 13429 traces generated (trace length: mean=66, var(x)=1073, sd=33)
-Progress: 2412535 states checked, 15963 traces generated (trace length: mean=66, var(x)=1072, sd=33)
-Progress: 2744154 states checked, 18155 traces generated (trace length: mean=66, var(x)=1070, sd=33)
-Progress: 3096740 states checked, 20491 traces generated (trace length: mean=66, var(x)=1069, sd=33)
-Progress: 3434360 states checked, 22726 traces generated (trace length: mean=66, var(x)=1069, sd=33)
-Progress: 3761044 states checked, 24888 traces generated (trace length: mean=66, var(x)=1069, sd=33)
-Progress: 3778205 states checked, 25000 traces generated (trace length: mean=66, var(x)=1070, sd=33)
-The number of states generated: 3778205
-Simulation using seed -8507767299658963982 and aril 0
-Finished in 10min 04s at (2026-12-25 18:10:39)
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:25:44.
+Progress: 170210 states checked, 1126 traces generated (trace length: mean=81, var(x)=345, sd=19)
+Progress: 344770 states checked, 2281 traces generated (trace length: mean=81, var(x)=337, sd=18)
+Progress: 517648 states checked, 3430 traces generated (trace length: mean=81, var(x)=333, sd=18)
+Progress: 685027 states checked, 4543 traces generated (trace length: mean=81, var(x)=332, sd=18)
+Progress: 859837 states checked, 5701 traces generated (trace length: mean=81, var(x)=331, sd=18)
+Progress: 1030611 states checked, 6832 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 1197560 states checked, 7942 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 1368225 states checked, 9076 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 1542234 states checked, 10232 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 1697760 states checked, 11268 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 1839233 states checked, 12202 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 1989849 states checked, 13202 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 2124438 states checked, 14094 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 2269387 states checked, 15056 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 2407380 states checked, 15967 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 2555946 states checked, 16953 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 2699854 states checked, 17905 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 2842434 states checked, 18847 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 2990781 states checked, 19834 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 3128628 states checked, 20750 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 3275522 states checked, 21727 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 3416294 states checked, 22659 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 3560282 states checked, 23612 traces generated (trace length: mean=81, var(x)=330, sd=18)
+Progress: 3698049 states checked, 24526 traces generated (trace length: mean=81, var(x)=329, sd=18)
+Progress: 3769792 states checked, 25000 traces generated (trace length: mean=81, var(x)=330, sd=18)
+The number of states generated: 3769792
+Simulation using seed -199509436904814989 and aril 0
+Finished in 24min 32s at (2026-12-25 21:50:16)
+
+=========================================================================
+16. Bounded-Depth Multi-Phase 2-Bucket Permit Turn Dedup Simulation C (25,000 Traces, depth <= 100)
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 4 -depth 100 -simulate num=6250 -config formal/CausalQueueField_PermitTurnDedup_Sim.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running Random Simulation with seed 5729919976823223937 with 4 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 92120] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 21:50:16)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 21:50:16.
+Progress: 285785 states checked, 2087 traces generated (trace length: mean=79, var(x)=376, sd=19)
+Progress: 589082 states checked, 4297 traces generated (trace length: mean=79, var(x)=373, sd=19)
+Progress: 891637 states checked, 6503 traces generated (trace length: mean=79, var(x)=370, sd=19)
+Progress: 1185235 states checked, 8643 traces generated (trace length: mean=79, var(x)=369, sd=19)
+Progress: 1443001 states checked, 10527 traces generated (trace length: mean=79, var(x)=369, sd=19)
+Progress: 1713106 states checked, 12500 traces generated (trace length: mean=79, var(x)=369, sd=19)
+Progress: 1974929 states checked, 14412 traces generated (trace length: mean=79, var(x)=369, sd=19)
+Progress: 2237480 states checked, 16329 traces generated (trace length: mean=79, var(x)=369, sd=19)
+Progress: 2506133 states checked, 18294 traces generated (trace length: mean=79, var(x)=368, sd=19)
+Progress: 2752922 states checked, 20094 traces generated (trace length: mean=79, var(x)=369, sd=19)
+Progress: 3011083 states checked, 21980 traces generated (trace length: mean=79, var(x)=368, sd=19)
+Progress: 3252280 states checked, 23739 traces generated (trace length: mean=79, var(x)=367, sd=19)
+Progress: 3425118 states checked, 25000 traces generated (trace length: mean=79, var(x)=367, sd=19)
+The number of states generated: 3425118
+Simulation using seed 5729919976823223937 and aril 0
+Finished in 12min 42s at (2026-12-25 22:02:58)

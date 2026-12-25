@@ -82,6 +82,7 @@ ASSUME
 Buckets == 0..MaxBucket
 Entities == {1, 2, 3}
 MaxPermitSeq == IF Cardinality(Msgs) > 3 THEN Cardinality(Msgs) ELSE 2
+MaxPermitTurn == MaxReboots + (6 * MaxPermitSeq)
 
 \* Domain-agnostic finite task catalog:
 \*   Msg 1: (entity=1, seq=1, bucket=0,         R={1,2}, init_owner=1)
@@ -97,6 +98,16 @@ MsgEntity(m) ==
 
 MsgSeq(m) ==
     IF m = 2 THEN 2 ELSE 1
+
+\* Ingress causal-closure precondition: because initial causal settlement cursors start at
+\* known_seq[i][e] = 0 and sink_seq[e] = 0, every active message in Msgs with MsgSeq(m) > 1
+\* must have its immediate per-entity predecessor (MsgEntity(m), MsgSeq(m) - 1) present in Msgs.
+ASSUME
+    \A m \in Msgs :
+        (MsgSeq(m) > 1) =>
+            \E p \in Msgs :
+                /\ MsgEntity(p) = MsgEntity(m)
+                /\ MsgSeq(p) = MsgSeq(m) - 1
 
 MsgBucket(m) ==
     IF m \in {2, 4} THEN MaxBucket ELSE 0
@@ -145,13 +156,14 @@ VARIABLES
     permit_recv_seq,        \* permit_recv_seq[i][j] \in 0..MaxPermitSeq
     pending_permit,         \* pending_permit[i]: unacked durable permit transfer record
 
-    \* 3. Node Lifecycle & Pure-Local Peer Observation / Ack State (12)
+    \* 3. Node Lifecycle & Pure-Local Peer Observation / Ack State (13)
     alive,                  \* alive[i] \in BOOLEAN (NEVER read by peer j /= i)
     healing,                \* healing[i] \in BOOLEAN (post-reboot local recovery barrier)
     fenced_self,            \* fenced_self[i] \in BOOLEAN (local record that node i was fenced)
     node_epoch,             \* node_epoch[i] \in 0..MaxReboots (durable reboot epoch)
     obs_owned,              \* obs_owned[i][j] \in 0..4 (cached active chunk count of peer j)
     obs_ready,              \* obs_ready[i][j] \in BOOLEAN (cached permit demand of peer j)
+    rx_permit_turn,         \* rx_permit_turn[i][j] \in (-1)..MaxPermitTurn (highest demand turn of peer j observed by i)
     need_sync,              \* need_sync[i][j] \in 0..2 (0=unsent, 1=sent, 2=acked)
     settle_sync,            \* settle_sync[i][j][m] \in 0..2 (0=need_send, 1=sent, 2=acked/idle)
     tomb_sync,              \* tomb_sync[i][j][m] \in 0..2 (0=need_send, 1=sent, 2=acked/idle)
@@ -181,14 +193,14 @@ VARIABLES
 
 chunk_vars  == <<durable_chunks, tombstones, settled_msgs, owns, handoff_ver, pending_handoff, gc_watermark, known_seq>>
 permit_vars == <<node_gen, local_permit, node_inflight, permit_sent_seq, permit_recv_seq, pending_permit>>
-gossip_vars == <<alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync, tomb_sync, probe_sent, peer_fenced, fence_sync>>
+gossip_vars == <<alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync, tomb_sync, probe_sent, peer_fenced, fence_sync>>
 sink_vars   == <<sink_active, sink_gen, sink_fenced, sink_state, sink_prev_state, sink_effect_count, sink_seq, raw_dispatch_count>>
 env_vars    == <<InFlight, mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots>>
 
 vars == <<
     durable_chunks, tombstones, settled_msgs, owns, handoff_ver, pending_handoff, gc_watermark, known_seq,
     node_gen, local_permit, node_inflight, permit_sent_seq, permit_recv_seq, pending_permit,
-    alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync, tomb_sync,
+    alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync, tomb_sync,
     probe_sent, peer_fenced, fence_sync,
     sink_active, sink_gen, sink_fenced, sink_state, sink_prev_state, sink_effect_count, sink_seq, raw_dispatch_count,
     InFlight, mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -228,9 +240,10 @@ ReadyToExecMsgs(i) ==
 
 HasLocalReadyWork(i) == ReadyToExecMsgs(i) /= {}
 
-\* Purely local demand-round stamp at node i (zero extra state variables):
-\* Strictly increases across every permit transfer, permit receipt, or reboot within a generation,
-\* preventing stale/duplicate NEED_ACK or out-of-order NEED_PERMIT vs PERMIT races.
+\* Purely local demand-round stamp at node i (derived from local epoch + permit counters):
+\* Strictly increases across every permit transfer, permit receipt, or reboot within a generation;
+\* paired with receiver-side watermark rx_permit_turn[dst][src] across NEED_PERMIT, PROBE, and PERMIT_ACK
+\* so stale/duplicate demand packets never re-arm obs_ready for an already-observed demand turn.
 LocalPermitTurn(i) ==
     node_epoch[i]
     + permit_sent_seq[i][1] + permit_sent_seq[i][2] + permit_sent_seq[i][3]
@@ -312,6 +325,7 @@ Init ==
     /\ node_epoch           = [i \in Nodes |-> 0]
     /\ obs_owned            = [i \in Nodes |-> [j \in Nodes |-> InitialOwnedCount(j)]]
     /\ obs_ready            = [i \in Nodes |-> [j \in Nodes |-> FALSE]]
+    /\ rx_permit_turn       = [i \in Nodes |-> [j \in Nodes |-> -1]]
     /\ need_sync            = [i \in Nodes |-> [j \in Nodes |-> 0]]
     /\ settle_sync          = [i \in Nodes |-> [j \in Nodes |-> [m \in Msgs |-> 2]]]
     /\ tomb_sync            = [i \in Nodes |-> [j \in Nodes |-> [m \in Msgs |-> 2]]]
@@ -363,7 +377,7 @@ InitiateHandoff(i, j, m) ==
     /\ UNCHANGED <<
         durable_chunks, tombstones, settled_msgs, gc_watermark, known_seq,
         permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_ready, need_sync, settle_sync, tomb_sync,
+        alive, healing, fenced_self, node_epoch, obs_ready, rx_permit_turn, need_sync, settle_sync, tomb_sync,
         probe_sent, peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -392,7 +406,7 @@ RetransmitHandoff(i, j) ==
        IN  InFlight' = InFlight \cup {pkt}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
         tomb_sync, peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -421,7 +435,7 @@ SendNeedPermit(i, j) ==
            turn |-> LocalPermitTurn(i), sent |-> permit_sent_seq[i][j]]}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, settle_sync, tomb_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, settle_sync, tomb_sync,
         peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -456,7 +470,7 @@ InitiatePermitTransfer(i, j) ==
     /\ UNCHANGED <<
         chunk_vars,
         node_gen, node_inflight, permit_recv_seq,
-        alive, healing, fenced_self, node_epoch, obs_owned, settle_sync, tomb_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, rx_permit_turn, settle_sync, tomb_sync,
         probe_sent, peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -480,7 +494,7 @@ RetransmitPermit(i, j) ==
        IN  InFlight' = InFlight \cup {pkt}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
         tomb_sync, peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -509,6 +523,7 @@ StartExec(i, m) ==
                  /\ pending_handoff'  = [pending_handoff EXCEPT ![i] = NoHandoff]
                  /\ owns'             = [owns EXCEPT ![i] = [x \in Msgs |-> FALSE]]
                  /\ obs_ready'        = [obs_ready EXCEPT ![i] = [k \in Nodes |-> FALSE]]
+                 /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [k \in Nodes |-> -1]]
                  /\ need_sync'        = [need_sync EXCEPT ![i] = [k \in Nodes |-> 0]]
                  /\ settle_sync'      = [settle_sync EXCEPT ![i] = [k \in Nodes |-> [x \in Msgs |-> 2]]]
                  /\ tomb_sync'        = [tomb_sync EXCEPT ![i] = [k \in Nodes |-> [x \in Msgs |-> 2]]]
@@ -545,6 +560,7 @@ StartExec(i, m) ==
                  /\ peer_fenced'      = [peer_fenced EXCEPT ![i][d] = TRUE]
                  /\ probe_sent'       = [probe_sent EXCEPT ![i][d] = FALSE]
                  /\ obs_ready'        = [obs_ready EXCEPT ![i] = [k \in Nodes |-> FALSE]]
+                 /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [k \in Nodes |-> -1]]
                  /\ need_sync'        = [need_sync EXCEPT ![i] = [k \in Nodes |-> 0]]
                  /\ settle_sync'      = [settle_sync EXCEPT ![i] =
                                           [k \in Nodes |-> [x \in Msgs |->
@@ -558,18 +574,42 @@ StartExec(i, m) ==
                      fence_sync,
                      sink_vars, env_vars
                     >>
-       ELSE /\ sink_active'        = sink_active \cup
-                                       {[node |-> i, msg |-> m, gen |-> node_gen[i], epoch |-> node_epoch[i]]}
-            /\ node_inflight'      = [node_inflight EXCEPT ![i] =
-                                       IF EnablePermitConservation THEN @ + 1 ELSE @]
-            /\ raw_dispatch_count' = [raw_dispatch_count EXCEPT ![m] = @ + 1]
-            /\ UNCHANGED <<
-                chunk_vars,
-                node_gen, local_permit, permit_sent_seq, permit_recv_seq, pending_permit,
-                gossip_vars,
-                sink_gen, sink_fenced, sink_state, sink_prev_state, sink_effect_count, sink_seq,
-                env_vars
-               >>
+       ELSE IF sink_state[m] = "Pending"
+            THEN \* Linearizable Sink admits m into sink_active only while Pending with no active duplicate:
+                 /\ ~\E req \in sink_active : req.msg = m
+                 /\ sink_active'        = sink_active \cup
+                                            {[node |-> i, msg |-> m, gen |-> node_gen[i], epoch |-> node_epoch[i]]}
+                 /\ node_inflight'      = [node_inflight EXCEPT ![i] =
+                                            IF EnablePermitConservation THEN @ + 1 ELSE @]
+                 /\ raw_dispatch_count' = [raw_dispatch_count EXCEPT ![m] = @ + 1]
+                 /\ UNCHANGED <<
+                     chunk_vars,
+                     node_gen, local_permit, permit_sent_seq, permit_recv_seq, pending_permit,
+                     gossip_vars,
+                     sink_gen, sink_fenced, sink_state, sink_prev_state, sink_effect_count, sink_seq,
+                     env_vars
+                    >>
+            ELSE \* Already-settled terminal state at Sink ("Executed" or "Cancelled") is an absorbing
+                 \* fixed point: Sink refuses admission into sink_active and returns settled cursor.
+                 LET e == MsgEntity(m) IN
+                 /\ raw_dispatch_count' = [raw_dispatch_count EXCEPT ![m] = @ + 1]
+                 /\ IF gc_watermark[i] < MsgBucket(m)
+                    THEN /\ settled_msgs' = [settled_msgs EXCEPT ![i] = @ \cup {m}]
+                         /\ owns'         = [owns EXCEPT ![i][m] = FALSE]
+                         /\ settle_sync'  = [settle_sync EXCEPT ![i] =
+                                              [j \in Nodes |-> [x \in Msgs |->
+                                                  IF x = m /\ j \in SettleTargets(i, m) /\ @[j][x] = 2
+                                                  THEN 0 ELSE @[j][x]]]]
+                    ELSE UNCHANGED <<settled_msgs, owns, settle_sync>>
+                 /\ known_seq'          = [known_seq EXCEPT ![i][e] = Max(@, sink_seq[e])]
+                 /\ UNCHANGED <<
+                     durable_chunks, tombstones, handoff_ver, pending_handoff, gc_watermark,
+                     permit_vars,
+                     alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn,
+                     need_sync, tomb_sync, probe_sent, peer_fenced, fence_sync,
+                     sink_active, sink_gen, sink_fenced, sink_state, sink_prev_state, sink_effect_count, sink_seq,
+                     env_vars
+                    >>
 
 \* Linearizable Sink completes an active downstream execution under generation fence:
 \*   Pending -> Executed (1 side-effect); Executed or Cancelled -> absorbing idempotent no-op.
@@ -606,7 +646,7 @@ FinishExec(req) ==
     /\ UNCHANGED <<
         durable_chunks, tombstones, handoff_ver, pending_handoff, gc_watermark,
         node_gen, local_permit, permit_sent_seq, permit_recv_seq, pending_permit,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, tomb_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, tomb_sync,
         probe_sent, peer_fenced, fence_sync,
         sink_gen, sink_fenced, raw_dispatch_count,
         env_vars
@@ -671,7 +711,7 @@ IssueCancel(m, r) ==
     /\ UNCHANGED <<
         durable_chunks, settled_msgs, owns, handoff_ver, pending_handoff, gc_watermark,
         permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
         probe_sent, peer_fenced, fence_sync,
         sink_active, sink_gen, sink_fenced, sink_effect_count, raw_dispatch_count,
         InFlight, mature_bucket, drops, dups, crashes, reboots
@@ -694,7 +734,7 @@ SendTombstone(i, j, m) ==
     /\ InFlight'   = InFlight \cup {[type |-> "TOMB", src |-> i, dst |-> j, msg |-> m]}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
         peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -736,6 +776,7 @@ SuppressCancelled(i, m) ==
                  /\ pending_handoff'  = [pending_handoff EXCEPT ![i] = NoHandoff]
                  /\ owns'             = [owns EXCEPT ![i] = [x \in Msgs |-> FALSE]]
                  /\ obs_ready'        = [obs_ready EXCEPT ![i] = [k \in Nodes |-> FALSE]]
+                 /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [k \in Nodes |-> -1]]
                  /\ need_sync'        = [need_sync EXCEPT ![i] = [k \in Nodes |-> 0]]
                  /\ settle_sync'      = [settle_sync EXCEPT ![i] = [k \in Nodes |-> [x \in Msgs |-> 2]]]
                  /\ tomb_sync'        = [tomb_sync EXCEPT ![i] = [k \in Nodes |-> [x \in Msgs |-> 2]]]
@@ -772,6 +813,7 @@ SuppressCancelled(i, m) ==
                  /\ peer_fenced'      = [peer_fenced EXCEPT ![i][d] = TRUE]
                  /\ probe_sent'       = [probe_sent EXCEPT ![i][d] = FALSE]
                  /\ obs_ready'        = [obs_ready EXCEPT ![i] = [k \in Nodes |-> FALSE]]
+                 /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [k \in Nodes |-> -1]]
                  /\ need_sync'        = [need_sync EXCEPT ![i] = [k \in Nodes |-> 0]]
                  /\ settle_sync'      = [settle_sync EXCEPT ![i] =
                                           [k \in Nodes |-> [x \in Msgs |->
@@ -803,7 +845,7 @@ SuppressCancelled(i, m) ==
             /\ UNCHANGED <<
                 durable_chunks, tombstones, handoff_ver, pending_handoff, gc_watermark,
                 permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, tomb_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, tomb_sync,
                 probe_sent, peer_fenced, fence_sync,
                 sink_active, sink_gen, sink_fenced, sink_effect_count, raw_dispatch_count,
                 env_vars
@@ -826,7 +868,7 @@ SendSettle(i, j, m) ==
     /\ InFlight'    = InFlight \cup {[type |-> "SETTLE", src |-> i, dst |-> j, msg |-> m]}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, tomb_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, tomb_sync,
         peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -862,7 +904,7 @@ WholeBucketGC(i, b) ==
     /\ UNCHANGED <<
         owns, pending_handoff, known_seq,
         permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync,
         probe_sent, peer_fenced, fence_sync,
         sink_vars, env_vars
        >>
@@ -896,10 +938,11 @@ SendProbe(i, d) ==
     /\ probe_sent' = [probe_sent EXCEPT ![i][d] = TRUE]
     /\ InFlight'   = InFlight \cup
          {[type |-> "PROBE", src |-> i, dst |-> d, gen |-> node_gen[i],
-           need |-> (EnablePermitConservation /\ HasLocalReadyWork(i) /\ local_permit[i] = 0 /\ need_sync[i][d] = 2)]}
+           need |-> (EnablePermitConservation /\ HasLocalReadyWork(i) /\ local_permit[i] = 0 /\ need_sync[i][d] = 2),
+           turn |-> LocalPermitTurn(i), sent |-> permit_sent_seq[i][d]]}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
         tomb_sync, peer_fenced, fence_sync,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -949,6 +992,7 @@ TimeoutFencePeer(i, d) ==
     /\ fence_sync'       = [fence_sync EXCEPT ![i] =
                              [k \in Nodes |-> IF k \in Nodes \ {i, d} THEN 0 ELSE 2]]
     /\ obs_ready'        = [obs_ready EXCEPT ![i] = [k \in Nodes |-> FALSE]]
+    /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [k \in Nodes |-> -1]]
     /\ need_sync'        = [need_sync EXCEPT ![i] = [k \in Nodes |-> 0]]
     /\ settle_sync'      = [settle_sync EXCEPT ![i] =
                              [k \in Nodes |-> [m \in Msgs |->
@@ -979,7 +1023,7 @@ SendFenceNotice(i, k, d) ==
            gen |-> node_gen[i], kseq |-> known_seq[i]]}
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+        alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
         tomb_sync, probe_sent, peer_fenced,
         sink_vars,
         mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes, reboots
@@ -1034,6 +1078,7 @@ SinkHeal(i) ==
        /\ known_seq'        = [known_seq EXCEPT ![i] =
                                 [e \in Entities |-> Max(@[e], sink_seq[e])]]
        /\ obs_ready'        = [obs_ready EXCEPT ![i] = [k \in Nodes |-> FALSE]]
+       /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [k \in Nodes |-> -1]]
        /\ need_sync'        = [need_sync EXCEPT ![i] = [k \in Nodes |-> 0]]
        /\ settle_sync'      = [settle_sync EXCEPT ![i] =
                                 [k \in Nodes |-> [m \in Msgs |->
@@ -1133,7 +1178,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ UNCHANGED <<
                 durable_chunks, tombstones, settled_msgs, owns, handoff_ver, gc_watermark, known_seq,
                 permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
                 tomb_sync, peer_fenced, fence_sync,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1141,24 +1186,30 @@ ApplyPacket(pkt, base_wire, next_dups) ==
 
          [] pkt.type = "NEED_PERMIT" ->
             /\ IF peer_fenced[dst][src]
-               THEN /\ UNCHANGED obs_ready
+               THEN /\ UNCHANGED <<obs_ready, rx_permit_turn>>
                     /\ InFlight' = base_wire \cup {MakeRejoinSync(dst, src)}
                ELSE IF pkt.gen = node_gen[dst] /\ ~healing[dst] /\ ~fenced_self[dst]
-               THEN IF pkt.sent >= permit_recv_seq[dst][src]
-                    THEN /\ obs_ready' = [obs_ready EXCEPT ![dst][src] = TRUE]
-                         /\ InFlight'  = base_wire \cup
+               THEN IF pkt.sent >= permit_recv_seq[dst][src] /\ pkt.turn > rx_permit_turn[dst][src]
+                    THEN /\ obs_ready'      = [obs_ready EXCEPT ![dst][src] = TRUE]
+                         /\ rx_permit_turn' = [rx_permit_turn EXCEPT ![dst][src] = pkt.turn]
+                         /\ InFlight'       = base_wire \cup
                               {[type |-> "NEED_ACK", src |-> dst, dst |-> src,
                                 gen |-> pkt.gen, turn |-> pkt.turn]}
-                    ELSE /\ UNCHANGED obs_ready
-                         /\ InFlight'  = base_wire
+                    ELSE IF pkt.sent >= permit_recv_seq[dst][src] /\ pkt.turn = rx_permit_turn[dst][src]
+                    THEN /\ UNCHANGED <<obs_ready, rx_permit_turn>>
+                         /\ InFlight'       = base_wire \cup
+                              {[type |-> "NEED_ACK", src |-> dst, dst |-> src,
+                                gen |-> pkt.gen, turn |-> pkt.turn]}
+                    ELSE /\ UNCHANGED <<obs_ready, rx_permit_turn>>
+                         /\ InFlight'       = base_wire
                ELSE IF pkt.gen < node_gen[dst] /\ ~healing[dst] /\ ~fenced_self[dst]
                        /\ \E d \in CrashableNodes : peer_fenced[dst][d] /\ d /= src
-               THEN /\ UNCHANGED obs_ready
+               THEN /\ UNCHANGED <<obs_ready, rx_permit_turn>>
                     /\ LET d == CHOOSE d \in CrashableNodes : peer_fenced[dst][d] /\ d /= src IN
                        InFlight' = base_wire \cup
                          {[type |-> "FENCE", src |-> dst, dst |-> src, dead |-> d,
                            gen |-> node_gen[dst], kseq |-> known_seq[dst]]}
-               ELSE /\ UNCHANGED obs_ready
+               ELSE /\ UNCHANGED <<obs_ready, rx_permit_turn>>
                     /\ InFlight' = base_wire
             /\ dups' = next_dups
             /\ UNCHANGED <<
@@ -1178,7 +1229,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ dups'     = next_dups
             /\ UNCHANGED <<
                 chunk_vars, permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, settle_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, settle_sync,
                 tomb_sync, peer_fenced, fence_sync,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1189,14 +1240,17 @@ ApplyPacket(pkt, base_wire, next_dups) ==
                THEN /\ UNCHANGED <<local_permit, permit_recv_seq, obs_ready, need_sync>>
                     /\ InFlight' = base_wire \cup {MakeRejoinSync(dst, src)}
                ELSE IF pkt.gen = node_gen[dst] /\ ~healing[dst] /\ ~fenced_self[dst]
-               THEN LET fresh == (pkt.seq > permit_recv_seq[dst][src])
-                        new_p == IF fresh THEN local_permit[dst] + 1 ELSE local_permit[dst]
-                        ack   == [type |-> "PERMIT_ACK", src |-> dst, dst |-> src,
-                                  gen |-> pkt.gen, seq |-> pkt.seq,
-                                  ready |-> (HasLocalReadyWork(dst) /\ new_p = 0)]
+               THEN LET fresh  == (pkt.seq > permit_recv_seq[dst][src])
+                        new_p  == IF fresh THEN local_permit[dst] + 1 ELSE local_permit[dst]
+                        next_r == Max(permit_recv_seq[dst][src], pkt.seq)
+                        next_t == LocalPermitTurn(dst) - permit_recv_seq[dst][src] + next_r
+                        ack    == [type |-> "PERMIT_ACK", src |-> dst, dst |-> src,
+                                   gen |-> pkt.gen, seq |-> pkt.seq,
+                                   ready |-> (HasLocalReadyWork(dst) /\ new_p = 0),
+                                   turn |-> next_t]
                     IN
                     /\ local_permit'    = [local_permit EXCEPT ![dst] = new_p]
-                    /\ permit_recv_seq' = [permit_recv_seq EXCEPT ![dst][src] = Max(@, pkt.seq)]
+                    /\ permit_recv_seq' = [permit_recv_seq EXCEPT ![dst][src] = next_r]
                     /\ obs_ready'       = IF fresh
                                           THEN [obs_ready EXCEPT ![dst][src] = FALSE]
                                           ELSE obs_ready
@@ -1216,7 +1270,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ UNCHANGED <<
                 chunk_vars,
                 node_gen, node_inflight, permit_sent_seq, pending_permit,
-                alive, healing, fenced_self, node_epoch, obs_owned, settle_sync, tomb_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, rx_permit_turn, settle_sync, tomb_sync,
                 probe_sent, peer_fenced, fence_sync,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1227,10 +1281,13 @@ ApplyPacket(pkt, base_wire, next_dups) ==
                   /\ pending_permit[dst].dst = src
                   /\ pending_permit[dst].gen = pkt.gen
                   /\ pending_permit[dst].seq = pkt.seq
-               THEN /\ pending_permit' = [pending_permit EXCEPT ![dst] = NoPermitXfer]
-                    /\ obs_ready'      = [obs_ready EXCEPT ![dst][src] = (@ \/ pkt.ready)]
+               THEN LET arm == (pkt.ready /\ pkt.turn > rx_permit_turn[dst][src]) IN
+                    /\ pending_permit' = [pending_permit EXCEPT ![dst] = NoPermitXfer]
+                    /\ obs_ready'      = [obs_ready EXCEPT ![dst][src] = (@ \/ arm)]
+                    /\ rx_permit_turn' = [rx_permit_turn EXCEPT ![dst][src] =
+                                           IF arm THEN pkt.turn ELSE @]
                     /\ probe_sent'     = [probe_sent EXCEPT ![dst][src] = FALSE]
-               ELSE UNCHANGED <<pending_permit, obs_ready, probe_sent>>
+               ELSE UNCHANGED <<pending_permit, obs_ready, rx_permit_turn, probe_sent>>
             /\ InFlight' = base_wire
             /\ dups'     = next_dups
             /\ UNCHANGED <<
@@ -1275,7 +1332,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ dups'     = next_dups
             /\ UNCHANGED <<
                 chunk_vars, permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
                 peer_fenced, fence_sync,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1306,7 +1363,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
                  /\ UNCHANGED <<
                      durable_chunks, tombstones, handoff_ver, gc_watermark,
                      permit_vars,
-                     alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+                     alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
                      tomb_sync, peer_fenced, fence_sync,
                      sink_vars,
                      mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1321,7 +1378,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ dups'     = next_dups
             /\ UNCHANGED <<
                 chunk_vars, permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, tomb_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, tomb_sync,
                 peer_fenced, fence_sync,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1329,12 +1386,21 @@ ApplyPacket(pkt, base_wire, next_dups) ==
 
          [] pkt.type = "PROBE" ->
             /\ IF ~healing[dst] /\ ~fenced_self[dst]
-               THEN /\ obs_ready' = IF pkt.need /\ pkt.gen = node_gen[dst] /\ ~peer_fenced[dst][src]
-                                    THEN [obs_ready EXCEPT ![dst][src] = TRUE]
-                                    ELSE obs_ready
-                    /\ InFlight'  = base_wire \cup {[type |-> "PROBE_ACK", src |-> dst, dst |-> src]}
-               ELSE /\ UNCHANGED obs_ready
-                    /\ InFlight'  = base_wire
+               THEN LET arm == /\ pkt.need
+                               /\ pkt.gen = node_gen[dst]
+                               /\ ~peer_fenced[dst][src]
+                               /\ pkt.sent >= permit_recv_seq[dst][src]
+                               /\ pkt.turn > rx_permit_turn[dst][src]
+                    IN
+                    /\ obs_ready'      = IF arm
+                                         THEN [obs_ready EXCEPT ![dst][src] = TRUE]
+                                         ELSE obs_ready
+                    /\ rx_permit_turn' = IF arm
+                                         THEN [rx_permit_turn EXCEPT ![dst][src] = pkt.turn]
+                                         ELSE rx_permit_turn
+                    /\ InFlight'       = base_wire \cup {[type |-> "PROBE_ACK", src |-> dst, dst |-> src]}
+               ELSE /\ UNCHANGED <<obs_ready, rx_permit_turn>>
+                    /\ InFlight'       = base_wire
             /\ dups' = next_dups
             /\ UNCHANGED <<
                 chunk_vars, permit_vars,
@@ -1350,7 +1416,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ dups'       = next_dups
             /\ UNCHANGED <<
                 chunk_vars, permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
                 tomb_sync, peer_fenced, fence_sync,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1387,6 +1453,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
                     /\ peer_fenced'      = [peer_fenced EXCEPT ![dst][d] = TRUE]
                     /\ probe_sent'       = [probe_sent EXCEPT ![dst][d] = FALSE]
                     /\ obs_ready'        = [obs_ready EXCEPT ![dst] = [k \in Nodes |-> FALSE]]
+                    /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![dst] = [k \in Nodes |-> -1]]
                     /\ need_sync'        = [need_sync EXCEPT ![dst] = [k \in Nodes |-> 0]]
                     /\ settle_sync'      = [settle_sync EXCEPT ![dst] =
                                              [k \in Nodes |-> [m \in Msgs |->
@@ -1396,7 +1463,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
                                                  ELSE @[k][m]]]]
                ELSE UNCHANGED <<node_gen, local_permit, node_inflight, permit_sent_seq, permit_recv_seq,
                                 pending_permit, pending_handoff, owns, peer_fenced, probe_sent,
-                                obs_ready, need_sync, settle_sync>>
+                                obs_ready, rx_permit_turn, need_sync, settle_sync>>
             /\ InFlight' = base_wire \cup {ack}
             /\ dups'     = next_dups
             /\ UNCHANGED <<
@@ -1418,7 +1485,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ UNCHANGED <<
                 durable_chunks, tombstones, settled_msgs, owns, handoff_ver, pending_handoff, gc_watermark,
                 permit_vars,
-                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, need_sync, settle_sync,
+                alive, healing, fenced_self, node_epoch, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync,
                 tomb_sync, probe_sent, peer_fenced,
                 sink_vars,
                 mature_bucket, cancel_issued, cancelled_pre_mature, drops, crashes, reboots
@@ -1463,6 +1530,7 @@ ApplyPacket(pkt, base_wire, next_dups) ==
             /\ pending_handoff'  = [pending_handoff EXCEPT ![dst] = NoHandoff]
             /\ owns'             = [owns EXCEPT ![dst] = [m \in Msgs |-> FALSE]]
             /\ obs_ready'        = [obs_ready EXCEPT ![dst] = [k \in Nodes |-> FALSE]]
+            /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![dst] = [k \in Nodes |-> -1]]
             /\ need_sync'        = [need_sync EXCEPT ![dst] = [k \in Nodes |-> 0]]
             /\ settle_sync'      = [settle_sync EXCEPT ![dst] = [k \in Nodes |-> [m \in Msgs |-> 2]]]
             /\ tomb_sync'        = [tomb_sync EXCEPT ![dst] = [k \in Nodes |-> [m \in Msgs |-> 2]]]
@@ -1520,6 +1588,7 @@ CrashNode(i) ==
     /\ healing'          = [healing EXCEPT ![i] = FALSE]
     /\ node_inflight'    = [node_inflight EXCEPT ![i] = 0]
     /\ obs_ready'        = [obs_ready EXCEPT ![i] = [j \in Nodes |-> FALSE]]
+    /\ rx_permit_turn'   = [rx_permit_turn EXCEPT ![i] = [j \in Nodes |-> -1]]
     /\ need_sync'        = [need_sync EXCEPT ![i] = [j \in Nodes |-> 0]]
     /\ settle_sync'      = [settle_sync EXCEPT ![i] =
                              [j \in Nodes |-> [m \in Msgs |->
@@ -1548,7 +1617,7 @@ RebootNode(i) ==
     /\ node_epoch' = [node_epoch EXCEPT ![i] = @ + 1]
     /\ UNCHANGED <<
         chunk_vars, permit_vars,
-        fenced_self, obs_owned, obs_ready, need_sync, settle_sync, tomb_sync,
+        fenced_self, obs_owned, obs_ready, rx_permit_turn, need_sync, settle_sync, tomb_sync,
         probe_sent, peer_fenced, fence_sync,
         sink_vars,
         InFlight, mature_bucket, cancel_issued, cancelled_pre_mature, drops, dups, crashes
@@ -1709,6 +1778,8 @@ TypeOK ==
             /\ owns[i][m] \in BOOLEAN
             /\ handoff_ver[i][m] \in 0..1
         /\ \A j \in Nodes :
+            /\ obs_ready[i][j] \in BOOLEAN
+            /\ rx_permit_turn[i][j] \in (-1)..MaxPermitTurn
             /\ permit_sent_seq[i][j] \in 0..MaxPermitSeq
             /\ permit_recv_seq[i][j] \in 0..MaxPermitSeq
             /\ need_sync[i][j] \in 0..2

@@ -1,0 +1,1774 @@
+=========================================================================
+Causal Queue & Delay Field (v0.1) — Official Java SANY2 & TLC2 Verification Record
+Specification: formal/CausalQueueField.tla
+=========================================================================
+Verification Discipline:
+  - Zero-Oracle Protocol Model: nodes inspect only local state, inbound wire packets,
+    and linearizable Sink generation-fence responses.
+  - Zero External CONSTRAINT Pruning: all finiteness bounds reside inside Next guards.
+  - Pure Weak Fairness (WF_vars): zero SF_vars fairness patches; all 13 .cfg files
+    evaluate the exact same 10 safety invariants and 3 temporal liveness properties
+    against a single unmodified formal/CausalQueueField.tla.
+
+Summary of All 14 Official SANY2 / TLC2 Checks:
+  [01] formal/CausalQueueField.tla                        -> PASS (exit=0, 0 errors)
+  [02] formal/CausalQueueField_Healthy.cfg                -> PASS (exit=0) | generated=201,560 | distinct=65,804 | depth=52 | elapsed=27s
+  [03] formal/CausalQueueField_CrossBucketCancel.cfg      -> PASS (exit=0) | generated=179,228 | distinct=44,702 | depth=34 | elapsed=21s
+  [04] formal/CausalQueueField_DelayCancelGC.cfg          -> PASS (exit=0) | generated=174,817 | distinct=35,334 | depth=21 | elapsed=14s
+  [05] formal/CausalQueueField_FaultTakeover.cfg          -> PASS (exit=0) | generated=2,815,252 | distinct=636,360 | depth=45 | elapsed=08min 59s
+  [06] formal/CausalQueueField_DelayFaultTakeover.cfg     -> PASS (exit=0) | generated=3,903,636 | distinct=779,084 | depth=29 | elapsed=07min 45s
+  [07] formal/CausalQueueField_CrashRebootFence.cfg       -> PASS (exit=0) | generated=1,675,651 | distinct=352,884 | depth=28 | elapsed=02min 24s
+  [08] formal/CausalQueueField_Neg_NoGCWatermark.cfg      -> EXPECTED_FAIL (exit=12) | Invariant NoZombieResurrectionInv is violated. | generated=24,536 | distinct=7,535 | depth=10 | elapsed=11s
+  [09] formal/CausalQueueField_Neg_NoCausalBarrier.cfg    -> EXPECTED_FAIL (exit=12) | Invariant CausalOrderInv is violated. | generated=3 | distinct=3 | depth=2 | elapsed=00s
+  [10] formal/CausalQueueField_Neg_NoCancelBarrier.cfg    -> EXPECTED_FAIL (exit=12) | Invariant CausalOrderInv is violated. | generated=18 | distinct=15 | depth=3 | elapsed=00s
+  [11] formal/CausalQueueField_Neg_NoTakeover.cfg         -> EXPECTED_FAIL (exit=11) | Deadlock reached. | generated=156 | distinct=84 | depth=5 | elapsed=00s
+  [12] formal/CausalQueueField_Neg_NoPermitConservation.cfg -> EXPECTED_FAIL (exit=12) | Invariant DownstreamBoundInv is violated. | generated=8 | distinct=7 | depth=3 | elapsed=00s
+  [13] formal/CausalQueueField_CombinedSim.cfg            -> PASS (exit=0) | traces=25,000 | states_checked=3,536,668 | elapsed=14min 54s
+  [14] formal/CausalQueueField_CombinedSim_Node2.cfg      -> PASS (exit=0) | traces=25,000 | states_checked=3,778,205 | elapsed=10min 04s
+
+=========================================================================
+1. Official Java SANY2 Static Syntax, Semantic & Lint Check
+Command : java -cp tla2tools.jar tla2sany.SANY formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+****** SANY2 Version 2.2 created 08 July 2020
+
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module CausalQueueField
+Linting of module CausalQueueField
+
+=========================================================================
+2. Positive Exhaustive Slice 1: Zero-Fault Core Field, Causal Chain, +2 Hysteresis Handoff & Whole-Bucket GC
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -config formal/CausalQueueField_Healthy.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 17 and seed -8417851507789166530 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39168] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 17:56:30)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 17:56:30.
+Checking 3 branches of temporal properties for the current state space with 20194 total distinct states at (2026-12-25 17:56:33)
+Finished checking temporal properties in 00s at 2026-12-25 17:56:33
+Progress(22) at 2026-12-25 17:56:33: 17,632 states generated (17,632 s/min), 7,167 distinct states found (7,167 ds/min), 1,298 states left on queue.
+Progress(52) at 2026-12-25 17:56:57: 201,560 states generated, 65,804 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 197412 total distinct states at (2026-12-25 17:56:57)
+Finished checking temporal properties in 00s at 2026-12-25 17:56:57
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 4.8E-10
+  based on the actual fingerprints:  val = 1.7E-10
+201560 states generated, 65804 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 52.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 2).
+Finished in 27s at (2026-12-25 17:56:57)
+
+=========================================================================
+3. Positive Exhaustive Slice 2: Cross-Bucket Causal Chain, Cancellable Successor, CMax=2 Permit Conservation & GC Cursor Retention
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -config formal/CausalQueueField_CrossBucketCancel.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 85 and seed -3780330891419827597 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39218] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 17:56:57)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 17:56:58.
+Checking 3 branches of temporal properties for the current state space with 11964 total distinct states at (2026-12-25 17:57:01)
+Finished checking temporal properties in 00s at 2026-12-25 17:57:01
+Progress(15) at 2026-12-25 17:57:01: 14,072 states generated (14,072 s/min), 4,813 distinct states found (4,813 ds/min), 1,510 states left on queue.
+Progress(34) at 2026-12-25 17:57:18: 179,228 states generated, 44,702 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 134106 total distinct states at (2026-12-25 17:57:18)
+Finished checking temporal properties in 00s at 2026-12-25 17:57:19
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 3.3E-10
+  based on the actual fingerprints:  val = 2.5E-10
+179228 states generated, 44702 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 34.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 3).
+Finished in 21s at (2026-12-25 17:57:19)
+
+=========================================================================
+4. Positive Exhaustive Slice 3: Delayed Bucket Maturity, Concurrent Cancel vs Execution Race, Packet Drop/Dup & Post-GC Filtering
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -config formal/CausalQueueField_DelayCancelGC.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 114 and seed -2378374898379003037 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39256] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 17:57:19)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 17:57:19.
+Checking 3 branches of temporal properties for the current state space with 19956 total distinct states at (2026-12-25 17:57:22)
+Finished checking temporal properties in 00s at 2026-12-25 17:57:22
+Progress(11) at 2026-12-25 17:57:22: 29,334 states generated (29,334 s/min), 9,027 distinct states found (9,027 ds/min), 3,736 states left on queue.
+Progress(21) at 2026-12-25 17:57:33: 174,817 states generated, 35,334 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 106002 total distinct states at (2026-12-25 17:57:33)
+Finished checking temporal properties in 00s at 2026-12-25 17:57:33
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 2.7E-10
+  based on the actual fingerprints:  val = 2.1E-10
+174817 states generated, 35334 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 21.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 7 and the 95th percentile is 4).
+Finished in 14s at (2026-12-25 17:57:33)
+
+=========================================================================
+5. Positive Exhaustive Slice 4: Cross-Bucket Crash & False-Fence Takeover, FENCE/REJOIN_SYNC Cursor Propagation & Replica-Scoped Rejoin
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 10 -config formal/CausalQueueField_FaultTakeover.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 97 and seed -1988433146176941312 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 44278] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:25:34)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:25:34.
+Progress(10) at 2026-12-25 18:25:37: 9,857 states generated (9,857 s/min), 3,425 distinct states found (3,425 ds/min), 1,455 states left on queue.
+Progress(19) at 2026-12-25 18:26:37: 363,089 states generated (353,232 s/min), 99,919 distinct states found (96,494 ds/min), 25,611 states left on queue.
+Progress(21) at 2026-12-25 18:27:37: 725,524 states generated (362,435 s/min), 190,858 distinct states found (90,939 ds/min), 40,426 states left on queue.
+Progress(23) at 2026-12-25 18:28:37: 1,071,805 states generated (346,281 s/min), 274,549 distinct states found (83,691 ds/min), 49,151 states left on queue.
+Progress(24) at 2026-12-25 18:29:37: 1,419,860 states generated (348,055 s/min), 350,251 distinct states found (75,702 ds/min), 49,444 states left on queue.
+Progress(26) at 2026-12-25 18:30:37: 1,738,051 states generated (318,191 s/min), 420,905 distinct states found (70,654 ds/min), 44,694 states left on queue.
+Progress(28) at 2026-12-25 18:31:37: 2,030,145 states generated (292,094 s/min), 479,633 distinct states found (58,728 ds/min), 36,519 states left on queue.
+Progress(30) at 2026-12-25 18:32:37: 2,330,331 states generated (300,186 s/min), 539,263 distinct states found (59,630 ds/min), 24,349 states left on queue.
+Progress(33) at 2026-12-25 18:33:37: 2,604,374 states generated (274,043 s/min), 592,365 distinct states found (53,102 ds/min), 12,113 states left on queue.
+Progress(45) at 2026-12-25 18:34:26: 2,815,252 states generated, 636,360 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 1909080 total distinct states at (2026-12-25 18:34:26)
+Finished checking temporal properties in 07s at 2026-12-25 18:34:33
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 7.5E-8
+  based on the actual fingerprints:  val = 2.4E-8
+2815252 states generated, 636360 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 45.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 7 and the 95th percentile is 3).
+Finished in 08min 59s at (2026-12-25 18:34:33)
+
+=========================================================================
+6. Positive Exhaustive Slice 5: Delayed Cancellable Replica Crash & False-Fence Takeover, Sink Generation Fence & Permit Reclamation
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 10 -config formal/CausalQueueField_DelayFaultTakeover.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 55 and seed -8441905048196949906 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 46009] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:34:33)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:34:33.
+Progress(10) at 2026-12-25 18:34:36: 27,669 states generated (27,669 s/min), 10,721 distinct states found (10,721 ds/min), 5,755 states left on queue.
+Progress(16) at 2026-12-25 18:35:36: 714,892 states generated (687,223 s/min), 195,508 distinct states found (184,787 ds/min), 64,945 states left on queue.
+Progress(17) at 2026-12-25 18:36:36: 1,325,616 states generated (610,724 s/min), 335,947 distinct states found (140,439 ds/min), 92,097 states left on queue.
+Progress(18) at 2026-12-25 18:37:36: 1,860,806 states generated (535,190 s/min), 446,327 distinct states found (110,380 ds/min), 100,862 states left on queue.
+Progress(19) at 2026-12-25 18:38:36: 2,356,871 states generated (496,065 s/min), 540,901 distinct states found (94,574 ds/min), 97,355 states left on queue.
+Progress(20) at 2026-12-25 18:39:37: 2,798,689 states generated (441,818 s/min), 619,047 distinct states found (78,146 ds/min), 85,227 states left on queue.
+Progress(21) at 2026-12-25 18:40:37: 3,250,471 states generated (451,782 s/min), 691,126 distinct states found (72,079 ds/min), 62,093 states left on queue.
+Progress(24) at 2026-12-25 18:41:37: 3,757,184 states generated (506,713 s/min), 763,203 distinct states found (72,077 ds/min), 20,335 states left on queue.
+Progress(29) at 2026-12-25 18:42:06: 3,903,636 states generated, 779,084 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 2337252 total distinct states at (2026-12-25 18:42:06)
+Finished checking temporal properties in 12s at 2026-12-25 18:42:18
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 1.3E-7
+  based on the actual fingerprints:  val = 2.5E-7
+3903636 states generated, 779084 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 29.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 10 and the 95th percentile is 3).
+Finished in 07min 45s at (2026-12-25 18:42:18)
+
+=========================================================================
+7. Positive Exhaustive Slice 6: Cancellable Replica Crash-Reboot Recovery, SinkHeal & Full-Path Sink Generation Fencing
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -lncheck final -cleanup -workers 10 -config formal/CausalQueueField_CrashRebootFence.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 102 and seed -6565127878055091158 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39333] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 17:57:34)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 17:57:34.
+Progress(10) at 2026-12-25 17:57:37: 16,548 states generated (16,548 s/min), 7,097 distinct states found (7,097 ds/min), 3,734 states left on queue.
+Progress(17) at 2026-12-25 17:58:37: 754,439 states generated (737,891 s/min), 198,599 distinct states found (191,502 ds/min), 43,925 states left on queue.
+Progress(22) at 2026-12-25 17:59:37: 1,478,228 states generated (723,789 s/min), 328,431 distinct states found (129,832 ds/min), 18,508 states left on queue.
+Progress(28) at 2026-12-25 17:59:53: 1,675,651 states generated, 352,884 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 1058652 total distinct states at (2026-12-25 17:59:53)
+Finished checking temporal properties in 04s at 2026-12-25 17:59:58
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 2.5E-8
+  based on the actual fingerprints:  val = 1.8E-8
+1675651 states generated, 352884 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 28.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 8 and the 95th percentile is 3).
+Finished in 02min 24s at (2026-12-25 17:59:58)
+
+=========================================================================
+8. Single-Switch Negative Control 1: EnableSafeGC = FALSE (Expected Violation: NoZombieResurrectionInv)
+Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoGCWatermark.cfg formal/CausalQueueField.tla
+ExitCode: 12 (expected 12)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 128 and seed -1928241306910326993 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39766] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 17:59:58)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 17:59:58.
+Checking 3 branches of temporal properties for the current state space with 4996 total distinct states at (2026-12-25 18:00:01)
+Finished checking temporal properties in 00s at 2026-12-25 18:00:02
+Progress(8) at 2026-12-25 18:00:02: 6,229 states generated (6,229 s/min), 2,396 distinct states found (2,396 ds/min), 1,327 states left on queue.
+Error: Invariant NoZombieResurrectionInv is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = (4 :> FALSE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Pending")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Pending")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> TRUE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = (4 :> FALSE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Pending")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Pending")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> TRUE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = (4 :> FALSE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Pending")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Pending")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> TRUE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 4: <IssueCancel(4,2) line 635, col 5 to line 678, col 9 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 0)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Pending")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> TRUE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 5: <SuppressCancelled(2,4) line 713, col 5 to line 810, col 17 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 0)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {4}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 0)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Cancelled")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> FALSE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 6: <SendTombstone(2,3,4) line 682, col 5 to line 701, col 9 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = {[dst |-> 3, msg |-> 4, type |-> "TOMB", src |-> 2]}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 0)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {4}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Cancelled")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> FALSE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 7: <SendSettle(2,3,4) line 814, col 5 to line 833, col 9 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = { [dst |-> 3, msg |-> 4, type |-> "TOMB", src |-> 2],
+  [dst |-> 3, msg |-> 4, type |-> "SETTLE", src |-> 2] }
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {4}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Cancelled")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> FALSE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 8: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = { [dst |-> 2, msg |-> 4, type |-> "SETTLE_ACK", src |-> 3],
+  [dst |-> 3, msg |-> 4, type |-> "TOMB", src |-> 2] }
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 1>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {4}, {4}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Cancelled")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> FALSE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {4}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 9: <WholeBucketGC(3,1) line 842, col 5 to line 868, col 9 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = { [dst |-> 2, msg |-> 4, type |-> "SETTLE_ACK", src |-> 3],
+  [dst |-> 3, msg |-> 4, type |-> "TOMB", src |-> 2] }
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 1>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {4}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Cancelled")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> FALSE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 10: <DeliverReqStep line 1593, col 5 to line 1595, col 29 of module CausalQueueField>
+/\ local_permit = <<0, 2, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = (4 :> 0)
+/\ sink_seq = <<0, 0, 1>>
+/\ gc_watermark = <<-1, -1, 1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = (4 :> 0)
+/\ tombstones = <<{}, {4}, {4}>>
+/\ cancel_issued = (4 :> TRUE)
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<(4 :> 0), (4 :> 0), (4 :> 0)>>
+/\ InFlight = { [dst |-> 2, msg |-> 4, type |-> "TOMB_ACK", src |-> 3],
+  [dst |-> 2, msg |-> 4, type |-> "SETTLE_ACK", src |-> 3] }
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 1>>, <<0, 0, 1>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = (4 :> "Cancelled")
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {4}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = (4 :> FALSE)
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<(4 :> 2), (4 :> 2), (4 :> 2)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 1)>>,
+   <<(4 :> 2), (4 :> 2), (4 :> 2)>> >>
+/\ sink_prev_state = (4 :> "Cancelled")
+/\ crashes = 0
+/\ owns = <<(4 :> FALSE), (4 :> FALSE), (4 :> FALSE)>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{}, {4}, {}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+24536 states generated, 7535 distinct states found, 3239 states left on queue.
+The depth of the complete state graph search is 10.
+Finished in 11s at (2026-12-25 18:00:10)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798192798.tla
+
+=========================================================================
+9. Single-Switch Negative Control 2: EnableCausalBarrier = FALSE (Expected Violation: CausalOrderInv)
+Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoCausalBarrier.cfg formal/CausalQueueField.tla
+ExitCode: 12 (expected 12)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 69 and seed -7391094175809074687 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39805] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:00:10)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:10.
+Error: Invariant CausalOrderInv is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ local_permit = <<0, 1, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE, TRUE>>, <<FALSE, TRUE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1, 3}, {1, 2}, {2, 3}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 2: <StartExec(2,2) line 493, col 5 to line 572, col 17 of module CausalQueueField>
+/\ local_permit = <<0, 1, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 1, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 1, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE, TRUE>>, <<FALSE, TRUE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1, 3}, {1, 2}, {2, 3}>>
+/\ sink_active = {[msg |-> 2, gen |-> 0, node |-> 2, epoch |-> 0]}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+3 states generated, 3 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 2.
+Finished in 00s at (2026-12-25 18:00:10)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798192810.tla
+
+=========================================================================
+10. Single-Switch Negative Control 3: EnableCancelBarrier = FALSE (Expected Violation: CausalOrderInv)
+Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoCancelBarrier.cfg formal/CausalQueueField.tla
+ExitCode: 12 (expected 12)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 30 and seed -8986638877847092944 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39807] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:00:10)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:10.
+Error: Invariant CausalOrderInv is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ local_permit = <<2, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 2: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module CausalQueueField>
+/\ local_permit = <<2, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 3: <IssueCancel(2,2) line 635, col 5 to line 678, col 9 of module CausalQueueField>
+/\ local_permit = <<2, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<2, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {2}, {}>>
+/\ cancel_issued = <<FALSE, TRUE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<2, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Cancelled">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 0>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+18 states generated, 15 distinct states found, 10 states left on queue.
+The depth of the complete state graph search is 3.
+Finished in 00s at (2026-12-25 18:00:10)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798192810.tla
+
+=========================================================================
+11. Single-Switch Negative Control 4: EnableTakeover = FALSE (Expected Deadlock Under Permanent Crash)
+Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoTakeover.cfg formal/CausalQueueField.tla
+ExitCode: 11 (expected 11)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 56 and seed -2076588559896500414 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39809] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:00:11)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:11.
+Error: Deadlock reached.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ local_permit = <<1, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 2: <WholeBucketGC(3,0) line 842, col 5 to line 868, col 9 of module CausalQueueField>
+/\ local_permit = <<1, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 3: <AdvanceBucketClock line 705, col 5 to line 708, col 97 of module CausalQueueField>
+/\ local_permit = <<1, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 4: <CrashNode(1) line 1514, col 5 to line 1539, col 9 of module CausalQueueField>
+/\ local_permit = <<1, 0, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, 0>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<FALSE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0>>, <<0, 0>>, <<0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<1, 0, 0>>, <<1, 0, 0>>, <<1, 0, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 1
+/\ cancelled_pre_mature = <<FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>>,
+   <<<<2, 2>>, <<2, 2>>, <<2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending">>
+/\ crashes = 1
+/\ owns = <<<<TRUE, FALSE>>, <<FALSE, TRUE>>, <<FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1}, {1, 2}, {2}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+156 states generated, 84 distinct states found, 43 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 00s at (2026-12-25 18:00:11)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798192811.tla
+
+=========================================================================
+12. Single-Switch Negative Control 5: EnablePermitConservation = FALSE (Expected Violation: DownstreamBoundInv)
+Command : java -cp tla2tools.jar tlc2.TLC -cleanup -workers 1 -config formal/CausalQueueField_Neg_NoPermitConservation.cfg formal/CausalQueueField.tla
+ExitCode: 12 (expected 12)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 110 and seed -9210879118118544586 with 1 worker on 10 cores with 4096MB heap and 64MB offheap memory [pid: 39814] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:00:12)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:12.
+Error: Invariant DownstreamBoundInv is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ local_permit = <<0, 1, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<0, 0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE, TRUE>>, <<FALSE, TRUE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1, 3}, {1, 2}, {2, 3}>>
+/\ sink_active = {}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 2: <StartExec(1,1) line 493, col 5 to line 572, col 17 of module CausalQueueField>
+/\ local_permit = <<0, 1, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<1, 0, 0>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE, TRUE>>, <<FALSE, TRUE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1, 3}, {1, 2}, {2, 3}>>
+/\ sink_active = {[msg |-> 1, gen |-> 0, node |-> 1, epoch |-> 0]}
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+State 3: <StartExec(1,3) line 493, col 5 to line 572, col 17 of module CausalQueueField>
+/\ local_permit = <<0, 1, 0>>
+/\ probe_sent = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_fenced = 0
+/\ sink_effect_count = <<0, 0, 0>>
+/\ sink_seq = <<0, 0, 0>>
+/\ gc_watermark = <<-1, -1, -1>>
+/\ node_inflight = <<0, 0, 0>>
+/\ alive = <<TRUE, TRUE, TRUE>>
+/\ raw_dispatch_count = <<1, 0, 1>>
+/\ tombstones = <<{}, {}, {}>>
+/\ cancel_issued = <<FALSE, FALSE, FALSE>>
+/\ dups = 0
+/\ pending_handoff = << [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0],
+   [active |-> FALSE, dst |-> 0, msg |-> 0, ver |-> 0] >>
+/\ fenced_self = <<FALSE, FALSE, FALSE>>
+/\ handoff_ver = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ InFlight = {}
+/\ known_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ reboots = 0
+/\ drops = 0
+/\ obs_owned = <<<<2, 1, 0>>, <<2, 1, 0>>, <<2, 1, 0>>>>
+/\ node_gen = <<0, 0, 0>>
+/\ settle_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ peer_fenced = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ obs_ready = <<<<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ sink_state = <<"Pending", "Pending", "Pending">>
+/\ permit_recv_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ settled_msgs = <<{}, {}, {}>>
+/\ mature_bucket = 0
+/\ cancelled_pre_mature = <<FALSE, FALSE, FALSE>>
+/\ node_epoch = <<0, 0, 0>>
+/\ tomb_sync = << <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>,
+   <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>> >>
+/\ sink_prev_state = <<"Pending", "Pending", "Pending">>
+/\ crashes = 0
+/\ owns = <<<<TRUE, FALSE, TRUE>>, <<FALSE, TRUE, FALSE>>, <<FALSE, FALSE, FALSE>>>>
+/\ fence_sync = <<<<2, 2, 2>>, <<2, 2, 2>>, <<2, 2, 2>>>>
+/\ pending_permit = << [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0],
+   [active |-> FALSE, dst |-> 0, gen |-> 0, seq |-> 0] >>
+/\ permit_sent_seq = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ durable_chunks = <<{1, 3}, {1, 2}, {2, 3}>>
+/\ sink_active = { [msg |-> 1, gen |-> 0, node |-> 1, epoch |-> 0],
+  [msg |-> 3, gen |-> 0, node |-> 1, epoch |-> 0] }
+/\ healing = <<FALSE, FALSE, FALSE>>
+/\ need_sync = <<<<0, 0, 0>>, <<0, 0, 0>>, <<0, 0, 0>>>>
+/\ sink_gen = 0
+
+8 states generated, 7 distinct states found, 3 states left on queue.
+The depth of the complete state graph search is 3.
+Finished in 00s at (2026-12-25 18:00:12)
+Trace exploration spec path: formal/CausalQueueField_TTrace_1798192811.tla
+
+=========================================================================
+13. Unsliced Multi-Fault Random Trace Simulation A: Fault Target Node 1 (25,000 Complete Traces across FairSpec)
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -simulate num=2500 -config formal/CausalQueueField_CombinedSim.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running Random Simulation with seed 4759786917117618521 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 41739] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:10:39)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:10:39.
+Progress: 263590 states checked, 1863 traces generated (trace length: mean=67, var(x)=971, sd=31)
+Progress: 532549 states checked, 3763 traces generated (trace length: mean=67, var(x)=962, sd=31)
+Progress: 795950 states checked, 5623 traces generated (trace length: mean=67, var(x)=959, sd=31)
+Progress: 1055975 states checked, 7463 traces generated (trace length: mean=67, var(x)=961, sd=31)
+Progress: 1311576 states checked, 9269 traces generated (trace length: mean=67, var(x)=958, sd=31)
+Progress: 1552352 states checked, 10971 traces generated (trace length: mean=67, var(x)=958, sd=31)
+Progress: 1798106 states checked, 12714 traces generated (trace length: mean=67, var(x)=957, sd=31)
+Progress: 2023089 states checked, 14303 traces generated (trace length: mean=67, var(x)=956, sd=31)
+Progress: 2253268 states checked, 15935 traces generated (trace length: mean=67, var(x)=955, sd=31)
+Progress: 2480775 states checked, 17536 traces generated (trace length: mean=67, var(x)=956, sd=31)
+Progress: 2706599 states checked, 19130 traces generated (trace length: mean=67, var(x)=957, sd=31)
+Progress: 2930207 states checked, 20712 traces generated (trace length: mean=67, var(x)=956, sd=31)
+Progress: 3135336 states checked, 22160 traces generated (trace length: mean=67, var(x)=955, sd=31)
+Progress: 3358435 states checked, 23740 traces generated (trace length: mean=67, var(x)=956, sd=31)
+Progress: 3536668 states checked, 25000 traces generated (trace length: mean=67, var(x)=956, sd=31)
+The number of states generated: 3536668
+Simulation using seed 4759786917117618521 and aril 0
+Finished in 14min 54s at (2026-12-25 18:25:33)
+
+=========================================================================
+14. Unsliced Multi-Fault Random Trace Simulation B: Fault Target Node 2 (25,000 Complete Traces across FairSpec)
+Command : java -XX:+UseParallelGC -Xmx8g -cp tla2tools.jar tlc2.TLC -cleanup -workers 10 -simulate num=2500 -config formal/CausalQueueField_CombinedSim_Node2.cfg formal/CausalQueueField.tla
+ExitCode: 0 (expected 0)
+=========================================================================
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running Random Simulation with seed -8507767299658963982 with 10 workers on 10 cores with 7282MB heap and 64MB offheap memory [pid: 39956] (Mac OS X 26.7.1 aarch64, Oracle Corporation 23.0.1 64bit).
+Parsing file formal/CausalQueueField.tla
+Parsing file <tlc-std-modules>/Integers.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file <tlc-std-modules>/FiniteSets.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file <tlc-std-modules>/_TLCTrace.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file <tlc-std-modules>/Naturals.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file <tlc-std-modules>/Sequences.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file <tlc-std-modules>/TLC.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file <tlc-std-modules>/TLCExt.tla (jar:file:tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CausalQueueField
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CausalQueueField
+Starting... (2026-12-25 18:00:35)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 18:00:35.
+Progress: 420547 states checked, 2780 traces generated (trace length: mean=66, var(x)=1086, sd=33)
+Progress: 842037 states checked, 5572 traces generated (trace length: mean=66, var(x)=1081, sd=33)
+Progress: 1264809 states checked, 8373 traces generated (trace length: mean=66, var(x)=1075, sd=33)
+Progress: 1663129 states checked, 11008 traces generated (trace length: mean=66, var(x)=1073, sd=33)
+Progress: 2029323 states checked, 13429 traces generated (trace length: mean=66, var(x)=1073, sd=33)
+Progress: 2412535 states checked, 15963 traces generated (trace length: mean=66, var(x)=1072, sd=33)
+Progress: 2744154 states checked, 18155 traces generated (trace length: mean=66, var(x)=1070, sd=33)
+Progress: 3096740 states checked, 20491 traces generated (trace length: mean=66, var(x)=1069, sd=33)
+Progress: 3434360 states checked, 22726 traces generated (trace length: mean=66, var(x)=1069, sd=33)
+Progress: 3761044 states checked, 24888 traces generated (trace length: mean=66, var(x)=1069, sd=33)
+Progress: 3778205 states checked, 25000 traces generated (trace length: mean=66, var(x)=1070, sd=33)
+The number of states generated: 3778205
+Simulation using seed -8507767299658963982 and aril 0
+Finished in 10min 04s at (2026-12-25 18:10:39)

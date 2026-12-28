@@ -1,35 +1,37 @@
-# 仓库工程与文档规范
+**English** | [简体中文](docs/zh-CN/AGENTS.md)
 
-本文件约束本仓库内的所有形式化规约、验证配置、实测记录与技术文档。
+# Repository Engineering and Documentation Guidelines
 
-## 1. 文档诚实与表述边界
+This file governs all formal specifications, verification configurations, recorded verification output, and technical documentation in this repository.
 
-- 禁止撰写“替代某特定商业/开源中间件、消息队列、定时调度系统或数据库”的泛化对比、替代宣称或宣传性表述；只客观陈述本仓库的形式化模型、协议机制、前置假设、已验证范围与已知局限。
-- 统一使用克制、准确的分布式系统工程术语，禁止概念偷换（例如将互斥终态仲裁误称为并半格收敛、将受活跃实体规模约束的游标开销简写为无条件常数级开销），禁止将有界形式化模型结论外推为无界生产性能指标。
-- 尚未在本仓库落地的存储引擎、网络传输或工程实现细节，必须明确标注为“工程设计方案”或“待实现边界”，不得表述为已交付并完成端到端实测的系统能力。
-- 任何前置依赖（如线性一致下游仲裁汇点、有界时钟偏斜窗口、持久化刷盘顺序假设）以及已知退化与故障边界，必须在文档显著位置集中、如实地披露。
+## 1. Documentation Honesty and Claim Boundaries
 
-## 2. 领域无关（Domain-Agnostic）约束
+- Do not write generalized comparisons, replacement claims, or promotional statements of the form "replaces a specific commercial/open-source middleware, message queue, job scheduler, or database". State only, and objectively, this repository's formal model, protocol mechanisms, preconditions, verified scope, and known limitations.
+- Use restrained, precise distributed-systems engineering terminology throughout. Do not conflate concepts (for example, calling mutually exclusive terminal-state arbitration "join-semilattice convergence", or abbreviating a cursor overhead bounded by the active-entity population as unconditional constant overhead), and do not extrapolate conclusions from a bounded formal model into unbounded production performance figures.
+- Storage engines, network transport, or other implementation details not yet built in this repository must be explicitly labeled as an "engineering design proposal" or an "unimplemented boundary", and must not be described as delivered system capabilities that have completed end-to-end measurement.
+- Every precondition (such as a linearizable downstream arbitration sink, a bounded clock-skew window, or a durable-flush ordering assumption), together with known degradations and failure boundaries, must be disclosed honestly and collectively in a prominent place in the documentation.
 
-- 理论阐述、公理定义、TLA+ 形式化规约注释与核心文档必须保持完全领域无关，统一采用通用分布式系统与并发控制术语：实体标识（`entity_id`）、实体内单调因果序号（`seq`）、请求幂等键（`req_id`）、不可变载荷块（`chunk`）、离散到期时间桶（`bucket`）、单调撤销墓碑（`tombstone`）、分片执行所有权（`owns`）、并发执行配额（`permit`）、接管代际围栏（`gen`）以及线性一致幂等汇点（`sink`）。
-- 禁止在理论推导、公理规约或说明文档中与特定业务领域（如订单、取消、支付等具体交易或垂直行业流程）强关联；所有流程示例均以抽象状态机、实体因果序列与资源配额流转进行描述。
+## 2. Domain-Agnostic Constraints
 
-## 3. 证据等级与先验后写原则
+- Theoretical exposition, axiom definitions, TLA+ specification comments, and core documents must remain fully domain-agnostic and consistently use general distributed-systems and concurrency-control terminology: entity identifier (`entity_id`), per-entity monotonic causal sequence number (`seq`), request idempotency key (`req_id`), immutable payload chunk (`chunk`), discrete due-time bucket (`bucket`), monotonic cancellation tombstone (`tombstone`), shard execution ownership (`owns`), concurrent execution permit (`permit`), takeover generation fence (`gen`), and linearizable idempotent sink (`sink`).
+- Do not tie theoretical derivations, axiom specifications, or explanatory documents to any specific business domain (such as orders, cancellations, payments, or other concrete transaction or vertical-industry workflows). All workflow examples are described in terms of abstract state machines, per-entity causal sequences, and resource-permit flows.
 
-- 严格区分以下四类证据等级，禁止混写或越级宣称：
-  1. 数学推导与代数性质分析；
-  2. 有界形式化穷举验证（官方 `SANY2` 语法检查与 `TLC2` 全状态空间模型检验）；
-  3. 有界深度随机轨迹抽样（官方 `TLC2 -simulate` 多轨迹检验）；
-  4. 外部或关联原型的独立基准实测（引用关联仓库实测数据时须明确标注来源仓库、测试边界与职责分工）。
-- 所有状态数、去重状态数、搜索深度、抽样轨迹数、反例长度与退出码，必须先完成真实运行并落盘至 `results/tlc_verification.txt`，再一对一同步至文档，严禁未验先报或凭估算填写。
-- 不同检验器或切片之间的统计计数一致，仅可表述为统计指标一致，不得在缺乏逐状态、逐迁移同构证明的情况下宣称为状态图严格等价。
+## 3. Evidence Tiers and Verify-Before-Write Principle
 
-## 4. 形式化模型与配置矩阵纪律
+- Strictly distinguish the following four evidence tiers; never mix them or claim a higher tier than achieved:
+  1. Mathematical derivation and algebraic property analysis;
+  2. Bounded exhaustive formal verification (official `SANY2` syntax checking and `TLC2` full state-space model checking);
+  3. Bounded-depth random trace sampling (official `TLC2 -simulate` multi-trace checking);
+  4. Independent benchmark measurements of external or companion prototypes (when citing measured data from a companion repository, explicitly state the source repository, the test boundary, and the division of responsibilities).
+- All state counts, distinct-state counts, search depths, sampled trace counts, counterexample lengths, and exit codes must first come from an actual run recorded in `results/tlc_verification.txt`, and only then be synchronized one-to-one into the documentation. Reporting results before verification, or filling them in from estimates, is strictly prohibited.
+- Matching statistics between different checkers or slices may only be described as matching statistics; without a state-by-state, transition-by-transition isomorphism proof, they must not be claimed as strict state-graph equivalence.
 
-- `formal/CausalQueueField.tla` 与文档必须保持假设对齐：有界代际空间、单节点故障预算（$N=3, k=2, f=1$）、静默排空接管或租约围栏前提、无状态窥探（Zero-Oracle）与纯弱公平性（`WF_vars`，零 `CONSTRAINT` 剪枝、零 `SF_vars` 强公平补丁）均须如实说明。
-- 每项核心协议保护机制（整桶回收水位过滤、实体执行因果屏障、撤销结算因果屏障、超时围栏接管与配额回收、并发配额守恒）均须配备严格“单布尔开关翻转”的负对照 `.cfg`，确保关闭任一保护开关均可由 `TLC2` 自动复现预期反例，杜绝虚真不变量。
+## 4. Formal Model and Configuration Matrix Discipline
 
-## 5. 隐私与发布安全红线
+- `formal/CausalQueueField.tla` and the documentation must stay aligned on assumptions: the bounded generation space, the single-node fault budget ($N=3, k=2, f=1$), the quiesce-and-drain takeover or lease-fencing precondition, zero state peeking (Zero-Oracle), and pure weak fairness (`WF_vars`, zero `CONSTRAINT` pruning, zero `SF_vars` strong-fairness patches) must all be stated honestly.
+- Every core protocol protection mechanism (whole-bucket GC watermark filtering, the entity execution causal barrier, the cancellation-settlement causal barrier, timeout fencing takeover with permit reclamation, and concurrent permit conservation) must have a negative-control `.cfg` produced by a strict "single-boolean-switch flip", ensuring that turning off any one protection switch lets `TLC2` automatically reproduce the expected counterexample, thereby ruling out vacuously true invariants.
 
-- 提交规约、配置、验证日志与文档前，必须完成全文扫描并确认零命中：个人本机绝对路径、私人邮箱或真实姓名、内部组织/项目/主机别名、私网 IP 地址，以及任何密钥、Token 或凭据信息。
-- 仓库内的规范、复现命令与文档须保持工具链无关，只引用标准公开工具（如 `java`、`tla2tools.jar`、`git`），不写入私有开发环境细节或特定私有代理/平台名称。
+## 5. Privacy and Publication Safety Redlines
+
+- Before committing specifications, configurations, verification logs, or documentation, run a full-text scan and confirm zero matches for: personal local absolute paths, private email addresses or real names, internal organization/project/host aliases, private-network IP addresses, and any keys, tokens, or credentials.
+- Guidelines, reproduction commands, and documentation in this repository must remain toolchain-agnostic, referencing only standard public tools (such as `java`, `tla2tools.jar`, and `git`), and must not include private development-environment details or the names of specific private agents/platforms.

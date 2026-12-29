@@ -26,6 +26,8 @@ For complete axiom definitions, shared and slice-specific invariants, the author
 
 **Unverified theoretical extensions and unimplemented items (outside Tiers 1–4)**: This repository delivers no production storage or network transport code; `Keyed ConsumedSet` seal-then-scalarize, disjoint-interval statistical semiring reduction, and window-pending finality tie-breaking ([THEORY.md](THEORY.md) §2 Basis 4 and §4.2) state algebraic preconditions only, with no TLA+ spec or code.
 
+**Boundary notes**: Temporary node offline, packet loss, or network partition affects only local observability; monotonic absorption and cumulative flux preserve global invariants and self-heal after recovery without a write quorum or premature write-off. Safe entity forgetting requires an explicit non-reuse/new-fork contract plus local horizon/generation rejection of stale replay (zero global coordination, zero unbounded tombstones). For finite-slice limits, the overlapping yield branches in `PermitSurplusHysteresis`, weak-fairness starvation boundaries, and why statistics agreement is not graph isomorphism or a refinement proof, see [AXIOMS.md](AXIOMS.md) §4.
+
 ## Repository Layout
 
 - [AGENTS.md](AGENTS.md): repository engineering guidelines, documentation honesty boundaries, domain-agnostic terminology, evidence tiers, and privacy/anti-degeneration rules.

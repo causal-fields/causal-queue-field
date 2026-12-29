@@ -38,6 +38,8 @@
    - 撤销意图墓碑集：$`\text{tombstones}[i] \leftarrow \text{tombstones}[i] \cup \{m\}`$（仅记录意图，不等同于终态仲裁）；
    - 本地已结算集：$`\text{settled\_msgs}[i] \leftarrow \text{settled\_msgs}[i] \cup \{m\}`$；
    - 实体已知结算游标：$`\text{known\_seq}[i][e] \leftarrow \max(\text{known\_seq}[i][e], s)`$。
+
+   节点临时离线、丢包或网络分区只影响本地可观测视图：单调吸收（$\sqcup$）与累计有向边通量保持全局不变式，并在连通恢复后自愈，不依赖写法定人数或提前核销在途状态。
 2. **线性一致 `Sink` 上的互斥终态仲裁（非并半格）**：单任务汇点状态空间为 $`\{\text{Pending}, \text{Executed}, \text{Cancelled}\}`$，满足 $\text{Pending} \prec \text{Executed}$ 与 $\text{Pending} \prec \text{Cancelled}$，但**$`\text{Executed}`$ 与 $\text{Cancelled}$ 为不可比较的互斥吸收终态，不存在最小上界 $\text{Executed} \sqcup \text{Cancelled}$**。当到期执行与撤销或接管重派发竞态时，无协调并半格无法在分区两侧独立裁定唯一终态，协议架构上显式依赖**共享线性一致 `Sink`** 执行代际围栏条件原子转移（CAS）：
    - **执行准入（`StartExec`）**：校验调用方围栏（$`\text{node\_gen}[i] = \text{sink\_gen} \land i \neq \text{sink\_fenced}`$）、前驱屏障、$`\text{sink\_state}[m] = \text{Pending}`$ 且 `sink_active` 无同消息在途执行后，才准入令牌并递增 `node_inflight`（若已处终态则不改 `sink_active`/`node_inflight`，直接返回 `sink_seq[e]`）。
    - **执行完成（`FinishExec`）**：要求持有匹配活跃令牌 $`\text{req} \in \text{sink\_active}`$、有效令牌围栏且 $`\text{sink\_state}[m] = \text{Pending}`$，原子跃迁至 $\text{Executed}$（$1$ 次副作用，推进 `sink_seq[e]`）并移除令牌。
@@ -50,7 +52,7 @@
 
 1. 将 `(entity_id, seq)` 在全部版本与撤销上绑定至唯一不可变 `due_bucket`（否则被丢弃版本可能在投影前挤掉保留胜者）。
 2. 按 `(entity_id, coalescing_key, witness_due_bucket)` 维护最大值，严禁跨桶只留单一最大值，也严禁在并运算期间破坏性地将任务改写为墓碑。读时 **L1** 阻塞同序号旧候选直至胜出载荷到达；**L2** 由不同序号上严格更高的同键活跃见证推导被取代；**L3** 允许显式取代记录凭该见证或封口后结算。按 `(coalesce_version, task_id)` 字典序比较，确保剪枝任一见证不抹除其他桶的证据。
-3. 实体游标相对整桶 GC 视界为 $+\infty$。状态场退役须同时满足显式关闭、TTL 已过、无未决工作且 `settled_seq >= known_seq`，仅空闲不足以退役。
+3. 实体游标相对整桶 GC 视界为 $+\infty$。状态场退役须同时满足显式关闭、TTL 已过、无未决工作且 `settled_seq >= known_seq`，仅空闲不足以退役。若无墓碑退役遇到同一实体标识可被任意迟到重放复用，则无法区分已遗忘实体与从未见过的实体；因此安全遗忘须依托显式的不复用/新分叉契约（已关闭实体分叉永不复用；同一逻辑实体的新工作开启新的分叉/实体代际），并配合本地视界/代际对迟到重放包的拒绝，无需全局协调，也不保留无界墓碑。
 
 ### 基底 2：携带坐标的守恒律与时钟假设边界
 
@@ -140,7 +142,7 @@
 3. **信息论上无定长精确可合并摘要的基数统计与任意多表关联**：精确去重计数（如 `COUNT(DISTINCT elem_id)`）、精确任意分位数及非 `entity_id` 对齐的即席多表关联超出本模型范围。
 4. **高频非单调多字段原地随机覆写**：常规记录多属性原地随机更新更适合直接使用成熟关系事务存储，强拆并半格只会引入时钟偏斜冲突与元数据膨胀。
 5. **单个热点 `entity_id` 的串行吞吐上限**：同 `entity_id` 严格串行等待前驱结算，理论上限为 $1 / L_{\text{sink}}$（如 $L_{\text{sink}} = 5\text{ ms}$ 时上限 $200\text{ ops/s}$），热点须在建模层拆分为 $K$ 个独立子实体键（Sub-Entity Sharding）。
-6. **传播前持久性与形式化范围边界**：存储层无跨副本写 Quorum（传播前唯一副本连同节点丢失为明确物理边界）。形式化验证前提为汇点线性一致、实体序号连续闭合、封口时钟偏差有界、信道与故障预算有限及弱公平；汇点空间开销（每保留桶围栏 $O(1)$ + 未退役实体游标 $O(|E_{\text{active}}|)$）及模型–原型具体差异见 [AXIOMS.md](./AXIOMS.md) 第四节。
+6. **传播前持久性与形式化范围边界**：存储层无跨副本写 Quorum（传播前唯一副本连同节点丢失为明确物理边界）。形式化验证前提为汇点线性一致、实体序号连续闭合、封口时钟偏差有界、信道与故障预算有限及弱公平；汇点空间开销（每保留桶围栏 $O(1)$ + 未退役实体游标 $O(|E_{\text{active}}|)$）及模型–原型具体差异见 [AXIOMS.md](./AXIOMS.md) 第四节。有界 `TLC2` 检查仅覆盖有限配置切片：形式化模型只有单次全局代际切换（$\text{gen} \in \{0,1\}$）与单一故障候选；弱公平作用于整体推进动作，在持续补充的异构需求下不能为每个申请方限定等待时间；`PermitSurplusHysteresis` 切片中工作量量子与余量让渡分支重叠，而 `Healthy` 切片含可手推的纯余量路径但未记录可达见证；不同检查之间状态统计一致仅表示统计数值一致，不等同于状态图同构、逐边等价或精化证明。
 
 ### 2. 领域无关接入契约与抽象状态流转示意
 

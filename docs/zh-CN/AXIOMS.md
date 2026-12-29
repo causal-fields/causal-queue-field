@@ -119,7 +119,7 @@ m_1 \prec m_2 \iff \text{MsgEntity}(m_1) = \text{MsgEntity}(m_2) \land \text{Msg
 ### 1. 形式化建模原则
 
 - **零状态窥探（Zero-Oracle）与单纪元候选集上界**：节点动作只读写本地状态、收到的网络包与 `Sink` 围栏返回值（绝不读取 `alive[j]` 或全局故障计数）。v0.1 单纪元模型（$\text{sink\_gen} \in \{0,1\}$）通过 `ASSUME Cardinality(CrashableNodes) <= 1` 限定全局至多 $1$ 个故障/探测候选节点；跨多候选节点连续容错需扩展至多纪元（$\text{gen} \in \mathbb{N}$）。
-- **零外部 `CONSTRAINT` 剪枝与纯弱公平性**：资源与故障预算（`MaxInFlight`、`MaxDrops`、`MaxDups`、`MaxCrashes`、`MaxReboots`、`MaxPermitSeq`）均写入 `Next` 守卫；全部 22 个 `.cfg` 零 `CONSTRAINT`、零 `ACTION_CONSTRAINT`、零 `SF_vars`。`FairSpec` 仅对协议推进施加弱公平（`WF_vars`，含冷启请求与双向投递）；故障、重启与客户端撤销均不施加公平性。
+- **零外部 `CONSTRAINT` 剪枝与纯弱公平性**：资源与故障预算（`MaxInFlight`、`MaxDrops`、`MaxDups`、`MaxCrashes`、`MaxReboots`、`MaxPermitSeq`）均写入 `Next` 守卫；全部 22 个 `.cfg` 零 `CONSTRAINT`、零 `ACTION_CONSTRAINT`、零 `SF_vars`。`FairSpec` 仅对协议推进施加弱公平（`WF_vars`，含冷启请求与双向投递）；故障、重启与客户端撤销均不施加公平性。弱公平作用于整体推进动作，在持续补充的异构需求下不能为每个申请方限定等待时间；逐请求方无饥饿需单独验证。
 - **不变式与活性性质（含条件门控）**：全部 22 个 `.cfg` 针对同一份未修改的 [formal/CausalQueueField.tla](../../formal/CausalQueueField.tla) 挂载 **12 项共同安全不变式**（`TypeOK`、`UnsettledReplicaDurabilityInv`、`StrictExactlyOnceNoFault`、`StrictOwnershipConservationInv`、`CausalOrderInv`、`DownstreamBoundInv`、`StrictPermitConservationInv`、`PermitTurnDedupInv`、`ZeroFaultCancelSuppressionInv`、`SinkActivePendingInv`、`MonotoneSinkLatticeInv`、`NoZombieResurrectionInv`）与 **3 项时序活性性质**（`EventualSettlement` / `AllTasksEventuallySettled` [同一公式]、`EventualBucketGC`、`EventualQuiescence`）。条件门控：`StrictExactlyOnceNoFault` 受 `~EnableFaults` 门控；`StrictOwnershipConservationInv` 受 `EnableSafeGC` 门控；`StrictPermitConservationInv`、`PermitTurnDedupInv` 及 `DownstreamBoundInv` 中的 `ActiveGenPermitSum <= CMax` 受 `EnablePermitConservation` 门控（`Cardinality(sink_active) <= CMax` 与 `SinkActivePendingInv` 无条件生效）；`ZeroFaultCancelSuppressionInv` 以 `cancelled_pre_mature[m]` 为前件。切片 9–10 与负对照 8–9 额外挂载 `ObserverWriteGuardInv` 与 `ReplicaGCInv`，切片 9 与负对照 8 额外挂载 `PermitPingPongInv`。
 
 ### 2. 官方 SANY2 / TLC2 验证矩阵
@@ -157,6 +157,7 @@ m_1 \prec m_2 \iff \text{MsgEntity}(m_1) = \text{MsgEntity}(m_2) \land \text{Msg
 **关于 `Neg_NoPermitHysteresis` 与 `Neg_NoObserverGuard` 的如实披露**：
 - `Neg_NoPermitHysteresis` 捕获的是首次派发前的双所有者双向往返（`exit=12`，`PermitPingPongInv`），**并非无限活锁**，因为每条有向链路的 `MaxPermitSeq` 有限。在补充敏感性运行中（去掉 `PermitPingPongInv`、`EventualBucketGC` 与 `EventualQuiescence`），转移预算耗尽后 `CMax=2`（`2,519,968 / 778,619 / 深度 50`）与 `CMax=1`（`70,230 / 24,596 / 深度 38`）均触发 `exit=11`（`Deadlock`）；对 `CMax=1` 对照附加 `-deadlock` 单独检验时序性质时，触发停顿（`Stuttering`）导致的 `AllTasksEventuallySettled` 违例（`exit=13`，`76,805 / 26,415 / 深度 46`），不同于安全违例（`exit=12`）；对应正向基线全部通过（`exit=0`）。
 - `Neg_NoObserverGuard` 捕获的是未决副本提前回收（`ReplicaGCInv`），并非两份副本均丢失。
+- `PermitSurplusHysteresis` 切片可见性：每个所有者至多只有一个就绪任务，因此所有工作量量子让渡均与余量分支重叠；只关量子分支不能消除派发前往返，`Neg_NoPermitHysteresis` 翻转的是合并的 `EnablePermitHysteresis` 开关。`Healthy` 切片存在可手推的纯余量路径（持有数与就绪数均为一且无在途），该路径仅量子分支允许让渡；当前记录中没有该路径的可达见证（见第四节第 8 项）。
 
 ### 3. 形式化验证捕获并闭环的关键缺陷
 
@@ -176,9 +177,9 @@ m_1 \prec m_2 \iff \text{MsgEntity}(m_1) = \text{MsgEntity}(m_2) \land \text{Msg
 
 1. **不提供跨独立实体的全局严格全序或跨实体原子互斥事务**：顺序仅在单个 `entity_id` 内成立；全局跨实体全序或多实体原子事务须使用中心定序器或同步共识日志。
 2. **强依赖线性一致下游仲裁汇点（Linearizable `Sink`）**：队列层无锁流转与自动超时接管要求汇点原子执行代际围栏与 `Pending -> Executed | Cancelled` CAS；裸外部副作用接口在超时接管边界仅能退化为至少一次（At-Least-Once）。
-3. **副本持久性、传播前物理边界与防退化约束**：未决持久性要求每个 $R(m)$ 内满足 `simultaneous_crashes + permanent_false_fences < k`。`Init` 从**两份副本已存在**开始；发包/回执前本地刷盘仅保护本地恢复，**存储层不设跨副本写入法定人数门禁**（传播前唯一副本连同节点一并丢失属于明确披露的物理边界）。故障接管保持无主、对称，不引入选主或协调器补丁。
+3. **副本持久性、传播前物理边界与防退化约束**：未决持久性要求每个 $R(m)$ 内满足 `simultaneous_crashes + permanent_false_fences < k`。`Init` 从**两份副本已存在**开始；发包/回执前本地刷盘仅保护本地恢复，**存储层不设跨副本写入法定人数门禁**（传播前唯一副本连同节点一并丢失属于明确披露的物理边界）。故障接管保持无主、对称，不引入选主或协调器补丁。节点临时离线、丢包或网络分区只影响本地可观测视图；单调吸收（$\sqcup$）与累计通量保持全局不变式，并在连通恢复后自愈，不依赖写法定人数或提前核销在途状态。
 4. **时间桶分辨率与跨节点物理时钟偏斜**：所有权与配额守恒本身不依赖物理时钟，但延迟时间桶（$`b \ge 1`$）封口成熟依赖粗粒度桶宽 $\Delta t$，要求跨节点时钟偏斜小于封口安全裕度（配合单调时钟与拒绝写入 `b <= mature_bucket`）。
-5. **空间复杂度、实体退役条件与单实体串行吞吐上限**：在线性一致汇点处，回收下界与每个保留桶的围栏各占 $O(1)$（按 `gc_watermark` 剪枝后与保留桶数成正比），仲裁不依赖无界终态历史。实体游标对未退役实体占 $O(|E_{\text{active}}|)$，相对整桶 GC 视界为 $+\infty$；内存汇点在显式退役前保留已见实体前缀，不能仅靠整桶回收限制实体规模（状态场退役须同时满足显式关闭、TTL 已过、无未决工作且 `settled_seq >= known_seq`，仅空闲不足以退役）。同 `entity_id` 吞吐上限为 $1 / L_{\text{sink}}$，热点须拆分为子实体键。
+5. **空间复杂度、实体退役条件与单实体串行吞吐上限**：在线性一致汇点处，回收下界与每个保留桶的围栏各占 $O(1)$（按 `gc_watermark` 剪枝后与保留桶数成正比），仲裁不依赖无界终态历史。实体游标对未退役实体占 $O(|E_{\text{active}}|)$，相对整桶 GC 视界为 $+\infty$；内存汇点在显式退役前保留已见实体前缀，不能仅靠整桶回收限制实体规模（状态场退役须同时满足显式关闭、TTL 已过、无未决工作且 `settled_seq >= known_seq`，仅空闲不足以退役）。若无墓碑退役遇到同一实体标识可被任意迟到重放复用，则无法区分已遗忘实体与从未见过的实体；因此安全遗忘须依托显式的不复用/新分叉契约（已关闭实体分叉永不复用；同一逻辑实体的新工作开启新的分叉/实体代际），并配合本地视界/代际对迟到重放包的拒绝，无需全局协调，也不保留无界墓碑。同 `entity_id` 吞吐上限为 $1 / L_{\text{sink}}$，热点须拆分为子实体键。
 6. **入口序号连续闭合与单跳移交范围**：规约假设每实体序号从 `0` 起连续前驱闭合；归档恢复存量实体前须先在汇点与副本持久对齐 `base_seq[e]`。v0.1 分片移交仅验证基于静态初始桶 0 计数的单跳移交（`handoff_ver \in {0,1}`）。
 7. **本仓库交付边界与配套 C++20 原型（`causal-fields/field-engine`）差异**：
    - **本仓库（`causal-queue-field`）** 仅交付协议级 TLA+ 规约、22 个 `.cfg`、官方 `SANY2`/`TLC2` 验证记录与理论说明，不包含生产级存储引擎、网络传输层或本地原子 Outbox 代码。有界 v0.1 模型采用单一全局 `sink_gen \in {0,1}`、`Cardinality(CrashableNodes) <= 1`、接管等待全汇点排空 `sink_active = {}`（被误围栏存活节点停留在退位态）、基于本地副本结清与回执的 GC，以及按节点累计完成量（`PermitYieldQuantum=1`）。
@@ -186,4 +187,4 @@ m_1 \prec m_2 \iff \text{MsgEntity}(m_1) = \text{MsgEntity}(m_2) \land \text{Msg
      - *无主按桶代际与按槽围栏*：`field-engine` 用按桶无主竞争 `epoch_gen = (round << 16) | owner_node_id` 与按槽独立认领 `slot_gen` 取代全局 `sink_gen \in {0,1}` 与全汇点排空，认领仅等待受影响槽位排空。
      - *配额迟滞与流转重放*：`field-engine` 比较已确认空闲槽数与就绪工作，按槽而非按节点累计完成量（默认工作量 `2`），并重放持久化配额流转记录以恢复已服务的请求方轮次，不重建全局代际。
      - *GC 前沿、日常传输与热键合并扩展*：`field-engine` 的连续回收水位等待全体未围栏成员（慢节点可使回收停顿、留存空间增长，但不构成写入门禁；超时围栏可解除该依赖，剩余成员仍须闭合前缀）；日常同步采用紧凑前沿心跳与按需数据块拉取；实现了本地分段 WAL（刷盘先于发包）与 POSIX UDP 传输；并支持 `SupersededByCoalesce` 见证（同键不同序号的更高已提交版本允许封口前结算，但仍须通过前驱屏障与汇点仲裁；该工程扩展未在 TLA+ 中建模）。
-8. **有界切片范围限制**：冷启切片（`ObserverRecoverySync`）不含丢包、重复或可撤销消息，未验证在途权利恢复、传播前丢失、连续故障或热键合并。配额迟滞切片（`PermitSurplusHysteresis`）检验双所有者派发前往返，不给出一般饥饿上界。
+8. **有界切片范围与验证边界限制**：有界 `TLC2` 检查只覆盖有限配置切片：v0.1 模型仅允许单次全局代际切换（$\text{gen} \in \{0,1\}$）与单一故障候选；不同模型或投影之间生成/去重/最大深度状态统计一致，仅表示统计数值一致，不等同于严格状态图同构、逐边等价或对任何原型的精化证明；弱公平（`WF_vars`）作用于整体推进动作，在持续补充的异构需求下不能为每个申请方限定等待时间。冷启切片（`ObserverRecoverySync`）不含丢包、重复或可撤销消息，未验证在途权利恢复、传播前丢失、连续故障或热键合并。配额迟滞切片（`PermitSurplusHysteresis`）中每个所有者至多只有一个就绪任务，因此所有工作量量子让渡均与余量分支重叠，只关量子分支不能消除派发前往返；该切片锁定的是合并的 `EnablePermitHysteresis` 开关，不代表两个分支各自独立覆盖，也不给出一般饥饿上界。`Healthy` 切片存在可手推的纯余量路径：持有数与就绪数均为一且无在途，此时仅量子分支允许让渡；当前记录中没有该路径的可达见证。

@@ -71,3 +71,5 @@ java -XX:+UseParallelGC -Xmx2304m -cp tla2tools.jar tlc2.TLC -workers 5 -depth 1
 java -XX:+UseParallelGC -Xmx2304m -cp tla2tools.jar tlc2.TLC -workers 5 -depth 100 -simulate num=5000 -config formal/CausalQueueField_CombinedSim_Node2.cfg formal/CausalQueueField.tla
 java -XX:+UseParallelGC -Xmx2304m -cp tla2tools.jar tlc2.TLC -workers 5 -depth 100 -simulate num=5000 -config formal/CausalQueueField_PermitTurnDedup_Sim.cfg formal/CausalQueueField.tla
 ```
+
+> [Stage 2.4 独立复核](audit/stage-2.4/README.md)列出许可、冷启与固定视界推导的适用范围。手写投影未扩充官方验证矩阵，也未证明实现精化。

@@ -1,0 +1,22 @@
+Manual finite projections only. No SANY or TLC execution.
+Q1 specification and configuration digests match 89a4663
+Neg_NoCancelBarrier <- CrossBucketCancel (EnableCancelBarrier)
+Neg_NoCausalBarrier <- Healthy (EnableCausalBarrier)
+Neg_NoGCWatermark <- DelayCancelGC (EnableSafeGC)
+Neg_NoObserverGuard <- ObserverRecoverySync (EnableObserverGuard)
+Neg_NoPermitConservation <- Healthy (EnablePermitConservation)
+Neg_NoPermitHysteresis <- PermitSurplusHysteresis (EnablePermitHysteresis)
+Neg_NoPermitTurnDedup <- PermitTurnDedup (EnablePermitTurnDedup)
+Neg_NoStartExecGuard <- DelayCancelGC (EnableStartExecGuard)
+Neg_NoTakeover <- FaultTakeover (EnableTakeover)
+Q1 recorded summary matches 23 main and 6 supplementary run blocks
+Q2 CMax=2 transfer branch hits surplus=4484 overlap=2370 quantum-only=0
+Q2 CMax=1 transfer branch hits surplus=36 overlap=36 quantum-only=0
+Q2 disabled hysteresis admits a return before dispatch and a one-permit deadlock
+Q3 pending task, unfenced: replica suffices, empty reply does not. Guard off: premature GC
+Q2/Q3 both main positive projections match recorded BFS statistics
+Q3 observer projection has no reachable fair nonquiescent component
+Q2 CMax=2 hysteresis=True fair nonquiescent component=False
+Q2 CMax=1 hysteresis=True fair nonquiescent component=False
+Q2 CMax=1 hysteresis=False fair nonquiescent component=True
+PASS

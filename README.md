@@ -71,3 +71,5 @@ java -XX:+UseParallelGC -Xmx2304m -cp tla2tools.jar tlc2.TLC -workers 5 -depth 1
 java -XX:+UseParallelGC -Xmx2304m -cp tla2tools.jar tlc2.TLC -workers 5 -depth 100 -simulate num=5000 -config formal/CausalQueueField_CombinedSim_Node2.cfg formal/CausalQueueField.tla
 java -XX:+UseParallelGC -Xmx2304m -cp tla2tools.jar tlc2.TLC -workers 5 -depth 100 -simulate num=5000 -config formal/CausalQueueField_PermitTurnDedup_Sim.cfg formal/CausalQueueField.tla
 ```
+
+> The [Stage 2.4 audit](audit/stage-2.4/README.md) documents what the permit, recovery and fixed-horizon arguments cover. Its independent projections do not extend the official verification matrix or establish refinement.

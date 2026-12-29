@@ -35,3 +35,13 @@ This file governs all formal specifications, verification configurations, record
 
 - Before committing specifications, configurations, verification logs, or documentation, run a full-text scan and confirm zero matches for: personal local absolute paths, private email addresses or real names, internal organization/project/host aliases, private-network IP addresses, and any keys, tokens, or credentials.
 - Guidelines, reproduction commands, and documentation in this repository must remain toolchain-agnostic, referencing only standard public tools (such as `java`, `tla2tools.jar`, and `git`), and must not include private development-environment details or the names of specific private agents/platforms.
+
+## 6. Pure Field-Theory Anti-Degeneration Redlines
+
+Formal specifications, protocol extensions, and reference documentation must not introduce disguised coordination drift or mask physical boundaries behind ad-hoc control patches. The following regressions are strictly prohibited:
+
+1. **No leader election or deterministic single-takeover-owner selection**: Failure takeover and recovery must remain leaderless and symmetric, arbitrated exclusively by monotonic per-bucket / per-slot fencing and single-outcome idempotency at the linearizable sink.
+2. **No storage-layer cross-replica write/persistence quorum gates**: Unreplicated single-node crash loss prior to peer propagation is an explicit physical boundary and must be disclosed honestly rather than masked by quorum write coordination.
+3. **No unwired or test-only lifecycle mechanisms**: Do not introduce dead write-token leases, unexercised write-generation fences, or disconnected protocol flags that are not exercised on end-to-end protocol paths.
+4. **No mixing entity-scoped monotonic state into bucket-scoped horizon projection (`pi_W`)**: Keep entity-scoped causal progress strictly separate from bucket-scoped watermark GC (`pi_W`); do not embed resident exception tables, Pareto skylines, eager destructive task-to-tombstone mutation during join, or $O(N^2)$ derived side-tables.
+5. **No hiding physical or state-size boundaries behind coordinator patches**: State costs (such as per-unclosed-entity settled sequence counters) and bounded-synchrony / fault-budget limits must be stated explicitly rather than hidden behind unbounded outcome histories or implicit global coordinators.

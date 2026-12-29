@@ -29,7 +29,7 @@
 ## 4. 形式化模型与配置矩阵纪律
 
 - `formal/CausalQueueField.tla` 与文档必须保持假设对齐：有界代际空间、单节点故障预算（$`N=3, k=2, f=1`$）、静默排空接管或租约围栏前提、无状态窥探（Zero-Oracle）与纯弱公平性（`WF_vars`，零 `CONSTRAINT` 剪枝、零 `SF_vars` 强公平补丁）均须如实说明。
-- 每项核心协议保护机制（整桶回收水位过滤、实体执行因果屏障、撤销结算因果屏障、超时围栏接管与配额回收、并发配额守恒）均须配备严格“单布尔开关翻转”的负对照 `.cfg`，确保关闭任一保护开关均可由 `TLC2` 自动复现预期反例，杜绝虚真不变量。
+- 每项核心协议保护机制（整桶回收水位过滤 `EnableSafeGC`、实体执行因果屏障 `EnableCausalBarrier`、撤销结算因果屏障 `EnableCancelBarrier`、超时围栏接管与配额回收 `EnableTakeover`、并发配额守恒 `EnablePermitConservation`、接收端配额轮次去重 `EnablePermitTurnDedup`、汇点 `StartExec` 终态与在途互斥准入守卫 `EnableStartExecGuard`、配额余量/工作量让渡迟滞 `EnablePermitHysteresis`，以及冷启观察者写入与回收守卫 `EnableObserverGuard`）均须配备严格“单布尔开关翻转”的负对照 `.cfg`，确保关闭任一保护开关均可由 `TLC2` 自动复现预期反例，杜绝虚真不变量。
 
 ## 5. 隐私与发布安全红线
 

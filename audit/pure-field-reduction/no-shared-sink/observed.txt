@@ -1,0 +1,13 @@
+rights=6 replicas=2
+local_views=729 completion_check=ok
+baseline inputs=117649 overlap=90496 opposed=0 both_A=1
+silence inputs=117649 overlap=117649 opposed=23058 both_A=4096
+fork inputs=531441 overlap=443556 opposed=1330 both_A=1
+delayed vaaaaa/.aaaaa -> V/?
+silence vaaaaa/.aaaaa -> V/A
+delivered vaaaaa/vaaaaa -> V/V
+fork vaaaaa/aaaaaa -> V/A
+dual_eligibility aaaaaa/aaaaaa -> A/A
+separate_traces (outside six-right enumeration)
+transfer r:A->B local_A=? transfer_as_release=A B_uses_r=V
+duplicates rights=r,s releases=r,r by_id=? by_count=A after_s_veto=V

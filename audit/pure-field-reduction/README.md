@@ -102,3 +102,9 @@ python3 audit/pure-field-reduction/run.py
 | 退役、重试与见证 | 相同最大序号对应不同开放集合。跨分叉重试出现两个局部键、一个原始请求。跨桶只留最大值会漏掉桶 11 的见证 |
 
 上述数量是代数输入和示例结果，不属于 SANY 或 TLC 的验证统计。正式验证仍以[原始记录](../../results/tlc_verification.txt)为准。
+
+## 补充审查 · 执行与撤销资格
+
+[无共享汇点的相斥资格实验](no-shared-sink/README.md)检验哪些局部事实足以提前决定资格。分别比较缺证待定、将沉默当作释放和同权分叉。资格一致还须与实际效果唯一性分开验收。
+
+配套核对可参阅[容量与执行尝试](https://github.com/causal-fields/conservation-field/blob/audit/pure-field-reduction/audit/pure-field-reduction/no-shared-sink/README.md) · [共享汇点的作用范围](https://github.com/causal-fields/field-engine/blob/audit/pure-field-reduction/audit/pure-field-reduction/no-shared-sink/README.md)。

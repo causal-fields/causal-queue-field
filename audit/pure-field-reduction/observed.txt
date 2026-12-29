@@ -1,0 +1,9 @@
+flux: same sender observation, possible undelivered amounts = 0 or 1
+out-of-order totals: positive delta = 2, unit increment = 1
+retirement: equal maxima, branch 2 still open in only one history
+retry: distinct branch-local keys = 2, original request identities = 1
+witness: one global winner then prune = {}, prune then select = {11: 2}
+rank: strict decrease for 5630/5630 input tuples
+largest demand first: owners [0, 2, 0], visible target 1 skipped
+hidden target: remaining distance grows from 1 to 2
+PASS
